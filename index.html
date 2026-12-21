@@ -118,6 +118,7 @@ button{font-family:Rajdhani,sans-serif;touch-action:manipulation;cursor:pointer}
 #ov.tabs{background:#060a13;padding:0}
 #ov.tabs .card{max-width:none;max-height:100%;height:100%;border-width:0;padding:env(safe-area-inset-top) 0 0;display:flex;flex-direction:column;overflow:hidden;position:relative}
 .tt{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:2px solid var(--line);background:#0a111e;flex:none}
+.mub{background:none;border:0;color:var(--ink);padding:4px;display:flex;opacity:.85}.mrow{display:flex;gap:10px;align-items:center}.mrow .btn{display:flex;align-items:center;justify-content:center;gap:8px;flex:1}.mrow label{flex:1;font-size:14px;color:var(--dim);display:flex;flex-direction:column;margin-top:8px}.mrow input{width:100%}
 .tt b{font-size:16px;letter-spacing:.06em;text-transform:uppercase}.tt .c{margin-left:auto;font-weight:700;color:var(--gold);font-size:16px}.tt .f{font-weight:700;color:#ffb36b;font-size:16px}
 .scr{flex:1;overflow:auto;padding:12px 14px 16px;touch-action:pan-y}
 .tb{display:flex;flex:none;border-top:2px solid var(--line);background:#0a111e;padding-bottom:env(safe-area-inset-bottom)}
@@ -511,6 +512,7 @@ function tapTarget(sx,sy){if(!R||R.over||!E)return;const wx=(sx-vw/2)/sc+camX,wy
 const endDrag=ev=>{if(P.joy&&ev.pointerId===P.joy.id){if(ev.type==='pointerup'&&!P.joy.mv&&performance.now()-P.joy.t0<350)tapTarget(P.joy.ox,P.joy.oy);P.joy=null}};cv.addEventListener('pointerup',endDrag);cv.addEventListener('pointercancel',endDrag);
 function switchCfg(to){const o=cfgVals().sh,ratio=o>0?P.sh/o:0;P.cfg=to;P.sh=ratio*cfgVals().sh;P.cfgCd=5}
 $('cf').addEventListener('click',()=>{if(paused||P.cfgCd>0)return;P.autoOn=false;switchCfg(1-P.cfg);buzz(12)});
+document.addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.target.closest('#muB');if(b){MUS.toggle();b.innerHTML=MUS_IC()}});
 $('pb').addEventListener('click',()=>{if(R&&!R.over&&ov.hidden)showPause()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){save();if(!paused&&R&&!R.over)showPause()}});addEventListener('pagehide',()=>save());
 
@@ -1560,13 +1562,109 @@ function hud(){if(!R)return;const c=cfgVals();$('hpF').style.width=(P.hp/P.mhp*1
   $('misF').style.width=Q?(Q.portal||!Q.total?100:Math.min(100,(Q.boss?(1-Math.max(0,Q.boss.hp)/Q.boss.mhp):Q.done/Q.total)*100))+'%':'0';
   $('cfA').classList.toggle('on',P.cfg===0);$('cfB').classList.toggle('on',P.cfg===1);$('cdC').style.height=(P.cfgCd/5*100)+'%';
   const key=JSON.stringify(R.ups);if(key!==pwKey){pwKey=key;$('pw').innerHTML=Object.keys(R.ups).map(id=>`<span title="${UPI[id].n}"><canvas data-i="${id}"></canvas>${R.ups[id]>1?'II':''}</span>`).join('');$('pw').querySelectorAll('canvas').forEach(cn=>{const ic=icon(UPI[cn.dataset.i],upCol(UPI[cn.dataset.i]),2);cn.width=ic.width;cn.height=ic.height;cn.getContext('2d').drawImage(ic,0,0)})}}
-function loop(t){const dt=Math.max(0,Math.min(.05,(t-last)/1000||0));last=t;if(!paused&&R&&!R.over)update(dt);draw();hud();requestAnimationFrame(loop)}
+// ---------- musica (21/12): chiptune generata in Web Audio, nessun file audio ----------
+// 21/12 Alessandro: musica sempre durante i livelli, silenzio in pausa, una canzone diversa per settore, stile Maktone (keygen/cracktro) molto aderente.
+// Melodie originali, generate da un seme fisso mondo+settore (sempre uguali). Tratti del genere: accordi ad arpeggio da tracker (50 Hz),
+// lead a onda quadra con scivolate e vibrato ritardato, eco, basso a ottave in sedicesimi, progressioni maggiori, intro di 2 battute, rullate.
+// Menu muto. Big boss: canzone più veloce, in minore. Jingle a fine run.
+const MUS=(()=>{
+  const KA='starhollow-audio';let cfg={on:1,vol:.6};try{Object.assign(cfg,JSON.parse(localStorage.getItem(KA)||'{}'))}catch(e){}
+  const keep=()=>{try{localStorage.setItem(KA,JSON.stringify(cfg))}catch(e){}};
+  let ac=null,out=null,bus=null,echo=null,duckG=null,pz=0,pw25=null,pw12=null,pw50=null,nz=null,cur=null,want='menu',song=null,step=0,nt=0,jEnd=0,lastLead=0;
+  const MO={maj:[0,2,4,5,7,9,11],min:[0,2,3,5,7,8,10]};
+  const PRM=[[0,4,5,3],[5,3,0,4],[0,5,3,4],[0,3,4,4],[0,2,3,4],[3,4,0,5]],PRm=[[0,5,2,6],[0,6,5,6],[0,3,6,2],[0,5,3,6],[0,2,5,6]];
+  const MAJW={1:1,2:1,4:1,8:1};// mondi in maggiore, gli altri in minore
+  const RH=[[[0,2],[2,2],[4,1],[5,1],[6,2],[8,4],[12,1],[13,1],[14,2]],[[0,3],[3,3],[6,2],[8,2],[10,2],[12,4]],[[0,1],[1,1],[2,2],[4,2],[6,1],[7,1],[8,6],[14,2]],
+    [[0,4],[4,2],[6,2],[8,3],[11,3],[14,2]],[[0,2],[2,1],[3,1],[4,2],[6,2],[8,2],[10,2],[12,2],[14,2]],[[0,3],[3,1],[4,4],[8,3],[11,1],[12,4]]],RCAD=[[0,2],[2,2],[4,4],[8,8]];
+  const CH=['x..x..x.x..x..x.','x.x.x.x.x.x.x.x.','x...x...x...x...','x..x..x...x.x...'];// ritmi degli accordi arpeggiati
+  const rngOf=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+  const pick=(g,a)=>a[g()*a.length|0];
+  function motif(g,rh){let d=pick(g,[0,2,4,7]);return rh.map(([s,l])=>{d+=pick(g,[-2,-1,-1,1,1,2,3,-3]);if(g()<.08)d+=7*(d<3?1:-1);
+    if(s%4===0||l>=3){const c=[-3,0,2,4,7,9,11];d=c.reduce((a,b)=>Math.abs(b-d)<Math.abs(a-d)?b:a)}d=Math.max(-3,Math.min(11,d));return{s,l,d}})}
+  // nome: 'w<mondo>s<settore>' (+ 'b' se big boss)
+  function build(name){const m=name.match(/^w(\d+)s(\d+)(b?)$/),w=m?+m[1]:1,si=m?+m[2]:0,boss=!!(m&&m[3]),g=rngOf(w*7919+si*104729+(boss?31337:0)+12345);
+    const maj=!boss&&!!MAJW[w],sc=maj?MO.maj:MO.min;
+    const P={boss,maj,sc,r:50+((w*5+si*2+(boss?6:0))%11),bpm:boss?148+(w%3)*3:124+((w*7+si*5)%17),pr:pick(g,maj?PRM:PRm),
+      ch:boss?CH[1]:pick(g,CH),bass:boss?0:pick(g,[0,0,1]),lead2:g()<.5,arpUp:g()<.5};
+    const a1=motif(g,pick(g,RH)),a2=motif(g,pick(g,RH)),a3=motif(g,pick(g,RH)),b1=motif(g,pick(g,RH)),b2=motif(g,pick(g,RH)),cad=motif(g,RCAD).map((n,i,a)=>i===a.length-1?{s:n.s,l:n.l,d:0}:n);
+    // 16 battute: intro 2 (senza melodia) · A (4) · A' (4) · B (4) · fine B (2)
+    P.mel=[null,null,a1,a2,a1,a3,a1,a2,a1,cad,b1,b2,b1,b2,b1,cad];
+    P.mid=deg=>P.r+sc[((deg%7)+7)%7]+12*Math.floor(deg/7);return P}
+  const hz=m=>440*Math.pow(2,(m-69)/12);
+  function pulse(d){const n=48,re=new Float32Array(n),im=new Float32Array(n);for(let k=1;k<n;k++)re[k]=2/(k*Math.PI)*Math.sin(k*Math.PI*d);return ac.createPeriodicWave(re,im)}
+  function init(){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return false;ac=new AC();
+    const cmp=ac.createDynamicsCompressor();cmp.threshold.value=-14;cmp.ratio.value=4;cmp.connect(ac.destination);
+    out=ac.createGain();out.connect(cmp);duckG=ac.createGain();duckG.connect(out);bus=ac.createGain();bus.gain.value=.3;bus.connect(duckG);
+    echo=ac.createDelay(1);const fb=ac.createGain(),eg=ac.createGain();fb.gain.value=.35;eg.gain.value=.45;echo.connect(fb);fb.connect(echo);echo.connect(eg);eg.connect(bus);
+    pw25=pulse(.25);pw12=pulse(.125);pw50=pulse(.5);const b=ac.createBuffer(1,ac.sampleRate,ac.sampleRate),c=b.getChannelData(0);for(let i=0;i<c.length;i++)c[i]=Math.random()*2-1;nz=b;
+    applyVol();setInterval(tick,25);return true}
+  function applyVol(){if(!ac)return;out.gain.setTargetAtTime(cfg.on?cfg.vol:0,ac.currentTime,.05)}
+  // voce generica: o.arp = semitoni da ciclare a 50 Hz (accordo da tracker), o.from = nota di partenza per la scivolata, o.vib = vibrato ritardato
+  function tone(wave,m,t,dur,v,o){o=o||{};const os=ac.createOscillator(),ga=ac.createGain();if(typeof wave==='string')os.type=wave;else os.setPeriodicWave(wave);
+    const f=os.frequency;
+    if(o.arp){const tk=.02;for(let k=0,tt=t;tt<t+dur;k++,tt+=tk)f.setValueAtTime(hz(m+o.arp[k%o.arp.length]),tt)}
+    else if(o.from){f.setValueAtTime(hz(o.from),t);f.exponentialRampToValueAtTime(hz(m),t+.045)}else f.setValueAtTime(hz(m),t);
+    if(o.vib&&dur>.18){const lf=ac.createOscillator(),lg=ac.createGain();lf.frequency.value=6;lg.gain.setValueAtTime(0,t);lg.gain.setValueAtTime(0,t+.12);lg.gain.linearRampToValueAtTime(hz(m)*.018,t+Math.min(dur,.35));lf.connect(lg);lg.connect(f);lf.start(t);lf.stop(t+dur+.1)}
+    const at=o.at||.004,rl=o.rl||.05,dc=o.dc;ga.gain.setValueAtTime(0,t);ga.gain.linearRampToValueAtTime(v,t+at);
+    if(dc){ga.gain.exponentialRampToValueAtTime(Math.max(.001,v*.25),t+dur);ga.gain.linearRampToValueAtTime(0,t+dur+rl)}else{ga.gain.setValueAtTime(v*.85,t+Math.max(at,dur*.5));ga.gain.linearRampToValueAtTime(0,t+dur+rl)}
+    os.connect(ga);ga.connect(bus);if(o.fx)ga.connect(echo);os.start(t);os.stop(t+dur+rl+.02)}
+  function drum(k,t,v){v=v||1;if(k==='k'){const os=ac.createOscillator(),ga=ac.createGain();os.frequency.setValueAtTime(160,t);os.frequency.exponentialRampToValueAtTime(40,t+.11);ga.gain.setValueAtTime(.95*v,t);ga.gain.exponentialRampToValueAtTime(.001,t+.17);os.connect(ga);ga.connect(bus);os.start(t);os.stop(t+.19);return}
+    const s=ac.createBufferSource(),f=ac.createBiquadFilter(),ga=ac.createGain();s.buffer=nz;
+    if(k==='s'){f.type='bandpass';f.frequency.value=1900;f.Q.value=.7;ga.gain.setValueAtTime(.6*v,t);ga.gain.exponentialRampToValueAtTime(.001,t+.14);tone('triangle',52,t,.03,.3*v,{rl:.03})}
+    else{f.type='highpass';f.frequency.value=k==='o'?5500:8000;ga.gain.setValueAtTime((k==='o'?.14:.12)*v,t);ga.gain.exponentialRampToValueAtTime(.001,t+(k==='o'?.18:.035))}
+    s.connect(f);f.connect(ga);ga.connect(bus);s.start(t,Math.random()*.5);s.stop(t+.25)}
+  function play(i,t,sp){const S=song,bar=(i>>4)%16,st=i&15,ch=S.pr[bar%4],boss=S.boss,intro=bar<2,fill=bar%4===3&&st>=12;
+    const third=S.mid(ch+2)-S.mid(ch),fifth=S.mid(ch+4)-S.mid(ch),arp=S.arpUp?[0,third,fifth,12]:[0,third,fifth];
+    // melodia (lead a onda quadra 25%, scivolata dalla nota precedente, vibrato ritardato, eco)
+    const mel=S.mel[bar];if(mel)for(const n of mel)if(n.s===st){const mm=S.mid(ch+n.d)+12,slide=lastLead&&Math.abs(lastLead-mm)<=7&&n.l>=2&&st%4!==0?lastLead:0;
+      tone(pw25,mm,t,n.l*sp*.9,.27,{vib:1,fx:1,from:slide});if(S.lead2)tone(pw12,mm-12,t,n.l*sp*.9,.08,{});lastLead=mm}
+    // accordi ad arpeggio da tracker (il suono tipico dei keygen)
+    if(S.ch[st]==='x')tone(pw50,S.mid(ch)+12,t,sp*(boss?.9:1.8),intro?.12:.09,{arp,dc:1,rl:.03});
+    // basso
+    const root=S.mid(ch)-12;
+    if(S.bass===0)tone('triangle',root+(st%2?12:0),t,sp*.85,.5,{rl:.02});
+    else if(st%2===0)tone('triangle',root+(st%4===2?12:0)+(st===14?fifth-12:0),t,sp*1.7,.55,{rl:.03});
+    tone(pw50,root+(st%2?12:0),t,sp*.5,.035,{rl:.01});
+    // batteria (niente batteria nella prima battuta dell'intro)
+    if(bar===0)return;
+    if(fill&&bar%8===7){drum('s',t,.5+(st-12)*.15);if(st%2===0)drum('k',t);return}
+    if(st%8===0||(boss&&st%4===0)||(!boss&&st===10&&bar%2))drum('k',t);
+    if(st===4||st===12)drum('s',t);
+    if(st%4===2)drum('o',t,.8);else if(boss||st%2===0)drum('h',t,.7)}
+  function tick(){if(!ac||!cfg.on||ac.state!=='running')return;const now=ac.currentTime;if(nt<now-.2)nt=now+.05;
+    while(nt<now+.15){if(nt<jEnd){nt=jEnd;continue}
+      if(want!==cur&&(!song||step%4===0||want==='menu'||cur==='menu')){cur=want;song=want==='menu'?{bpm:120}:build(want);step=0;lastLead=0}
+      const sp=60/song.bpm/4;if(song.r){echo.delayTime.setValueAtTime(sp*3,nt);play(step,nt,sp)}step=(step+1)%256;nt+=sp}}
+  function jingle(win){if(!ac||!cfg.on)return;const t=ac.currentTime+.05,sp=.1,r=62;
+    const seq=win?[[0,1],[4,1],[7,1],[12,1],[7,1],[12,1],[16,4],[19,6]]:[[7,2],[6,2],[5,2],[3,3],[-2,5],[-5,8]];let k=t;
+    for(const[n,l]of seq){tone(pw25,r+12+n,k,l*sp*.95,.3,{vib:l>3,fx:1});tone(pw50,r+n,k,l*sp*.95,.08,{arp:win?[0,4,7]:[0,3,7],dc:1});tone('triangle',r+n-12,k,l*sp*.95,.4);k+=l*sp}
+    jEnd=k+.6;cur=null;song=null;step=0}
+  // iPhone (21/12): col tasto silenzioso Web Audio tace. audioSession 'playback' (Safari 16.4+) e, per i più vecchi, un <audio> muto in loop
+  // fanno passare il gioco in modalità «riproduzione», che suona anche col silenzioso. Si spengono quando la musica è spenta.
+  let sil=null;
+  function silent(){if(sil)return sil;const n=4410,b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
+    w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,44100,true);v.setUint32(28,88200,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+    sil=document.createElement('audio');sil.src=URL.createObjectURL(new Blob([b],{type:'audio/wav'}));sil.loop=true;sil.setAttribute('playsinline','');sil.setAttribute('x-webkit-airplay','deny');sil.preload='auto';return sil}
+  function session(){try{if(navigator.audioSession)navigator.audioSession.type=cfg.on?'playback':'ambient'}catch(e){}
+    try{const a=silent();if(cfg.on&&!document.hidden){if(a.paused){const pr=a.play();if(pr&&pr.catch)pr.catch(()=>{})}}else if(!a.paused)a.pause()}catch(e){}}
+  function unlock(){if(!ac&&!init())return;session();if(ac.state!=='running'&&!document.hidden){const pr=ac.resume();if(pr&&pr.catch)pr.catch(()=>{})}}
+  document.addEventListener('visibilitychange',()=>{if(!ac)return;if(document.hidden){ac.suspend();if(sil&&!sil.paused)sil.pause()}else{ac.resume();session()}});
+  for(const ev of['pointerdown','touchend','click','keydown'])document.addEventListener(ev,unlock,{capture:true,passive:true});
+  return{unlock,jingle,
+    set(n){want=n},
+    pause(on){on=on?1:0;if(on===pz||!ac)return;pz=on;duckG.gain.setTargetAtTime(on?0:1,ac.currentTime,on?.03:.2)},
+    toggle(){cfg.on=cfg.on?0:1;keep();unlock();applyVol();if(cfg.on&&ac)nt=ac.currentTime+.05},
+    vol(v){cfg.vol=Math.max(0,Math.min(1,v));keep();applyVol()},
+    get on(){return!!cfg.on},get v(){return cfg.vol},get track(){return cur},get state(){return ac?ac.state:'none'}}})();
+const MUS_IC=()=>MUS.on?'<svg width="20" height="20" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M1 4h2v4H1zM3 3h1v6H3zM4 2h1v8H4zM5 1h1v10H5zM8 3h1v1H8zM9 4h1v4H9zM8 8h1v1H8z"/></svg>':'<svg width="20" height="20" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M1 4h2v4H1zM3 3h1v6H3zM4 2h1v8H4zM5 1h1v10H5zM7 4h1v1H7zM10 4h1v1H10zM8 5h2v2H8zM7 7h1v1H7zM10 7h1v1H10z"/></svg>';
+window.MUS=MUS;function musTrack(){if(!R||R.over||!Q||!Q.def)return'menu';const b=Q.def.boss;return'w'+W+'s'+Math.max(0,SEQ.indexOf(Q.def))+(b&&b!=='mini'?'b':'')}
+function loop(t){const dt=Math.max(0,Math.min(.05,(t-last)/1000||0));last=t;MUS.set(musTrack());if(!paused&&R&&!R.over)update(dt);draw();hud();requestAnimationFrame(loop)}
 
 // ---------- schermate ----------
 const ov=$('ov'),card=$('card');
 function open(html,btns,mode,key){P.joy=null;const same=!ov.hidden&&mode&&ov.classList.contains(mode)&&(key===undefined||card.dataset.k===key),keep=same?card.scrollTop:0,sc0=card.querySelector('.scr'),keep2=same&&sc0?sc0.scrollTop:0;card.dataset.k=key||'';card.innerHTML=html;for(const[id,fn]of btns){const el=$(id);if(el)el.addEventListener('click',fn)}
   ov.classList.toggle('sheet',mode==='sheet');ov.classList.toggle('full',mode==='full');ov.classList.toggle('tabs',mode==='tabs');ov.hidden=false;paused=true;card.scrollTop=keep;const sc1=card.querySelector('.scr');if(sc1)sc1.scrollTop=keep2}
-function close(){ov.hidden=true;paused=false;last=performance.now()}
+function close(){ov.hidden=true;paused=false;last=performance.now();MUS.pause(false)}
 function drawIcons(){card.querySelectorAll('canvas[data-u]').forEach(cn=>{const u=cn.dataset.u==='heal'?HEAL:UPI[cn.dataset.u],ic=icon(u,cn.dataset.off?'#4a5a75':upCol(u),6);cn.width=ic.width;cn.height=ic.height;cn.getContext('2d').drawImage(ic,0,0)})}
 function showIntro(){open(`<h1>Mondo 1</h1><p>Una run, ${SECTORS} settori, circa 13 minuti. Se vieni distrutto ricominci da 1-1.</p>
 <ul><li>Appoggia il pollice dove vuoi e trascina: compare un joystick.</li><li>La nave aggancia e spara da sola all'alieno più vicino.</li><li><b>I colpi alieni sono lenti: guardali e spostati.</b> Prima di sparare o caricare, gli alieni lampeggiano.</li>
@@ -1577,8 +1675,9 @@ function testRows(){if(!R)return'';const res=R.won?'vittoria':R.over?'distrutto'
   return`<table><tr><td>Run n°</td><td>${SAVE.runs}</td></tr><tr><td>Mondo</td><td>${R.w}</td></tr><tr><td>Esito</td><td>${res}</td></tr><tr><td>Nave</td><td>${ship().name}</td></tr><tr><td>Settore raggiunto</td><td>${R.sec}</td></tr><tr><td>Tempo</td><td>${fmtT(R.t)}</td></tr><tr><td>Tempi settori</td><td>${R.secT.join(', ')||'-'}</td></tr>
 <tr><td>Alieni abbattuti</td><td>${R.kills}</td></tr><tr><td>Colpi presi</td><td>${R.hits}</td></tr><tr><td>Colpi schivati da vicino</td><td>${R.dodged}</td></tr><tr><td>Danno allo scafo</td><td>${fmtN(R.dmgIn)}</td></tr>
 <tr><td>Potenziamenti</td><td>${R.picks.join(', ')||'-'}</td></tr><tr><td>Bivi</td><td>${R.road.join(', ')||'-'}</td></tr>${R.over&&!R.won?`<tr><td>Ultimo colpo</td><td>${R.cause||'-'}</td></tr>`:''}${TEST?`<tr><td>Tocchi</td><td>${R.taps}</td></tr>`:''}</table>`}
-function showPause(){open(`<h1>Pausa</h1>${testRows()}<button class="btn" id="rs">Riprendi</button><button class="btn alt" id="hw">Come si gioca</button><button class="btn alt" id="ab" style="color:#ff8a9c">Abbandona la run</button>
-<p class="note">Fai uno screenshot di questa tabella a fine prova: è il dato utile per il test.</p>`,[['rs',close],['hw',()=>showHelp()],['ab',()=>{R.cause='abbandonata';endRun()}]],'sheet')}
+function showPause(){MUS.pause(true);open(`<h1>Pausa</h1>${testRows()}<button class="btn" id="rs">Riprendi</button><div class="mrow"><button class="btn alt" id="muP">${MUS_IC()}<span>Musica: ${MUS.on?'sì':'no'}</span></button><label>Volume<input type="range" id="muV" min="0" max="100" value="${Math.round(MUS.v*100)}"></label></div><button class="btn alt" id="hw">Come si gioca</button><button class="btn alt" id="ab" style="color:#ff8a9c">Abbandona la run</button>
+<p class="note">Fai uno screenshot di questa tabella a fine prova: è il dato utile per il test.</p>`,[['rs',close],['muP',()=>{MUS.toggle();showPause()}],['hw',()=>showHelp()],['ab',()=>{R.cause='abbandonata';endRun()}]],'sheet');_muV()}
+function _muV(){const v=$('muV');if(v)v.addEventListener('input',()=>MUS.vol(v.value/100))}
 function showHelp(){open(`<h1>Come si gioca</h1><ul><li>Joystick: appoggia il pollice e trascina.</li><li>Fuoco e missili automatici sull'alieno più vicino. Tocca un alieno senza trascinare per sceglierlo tu (segno giallo): quando muore torna l'automatico. Tocca un punto vuoto per tornare subito all'automatico.</li><li>Ronzo rosso: colpi piccoli. Cecchino viola: colpo grosso con linea di mira. Ariete arancione: lampeggia e carica.</li><li>Mondo 2: le rocce fermano i colpi. Scavatore marrone esce dalle rocce; Seminatore rosa lascia mine (allontanati quando lampeggiano); Scudiero blu para davanti, colpiscilo da dietro.</li><li>Mondo 3: le nubi verdi sono spore acide dell'Alveare, il contorno tratteggiato avvisa dove compaiono. Il Gemmatore si divide in larve; lo Spettro sparisce e ricompare dietro di te; i Tessitori tendono un raggio che gira.</li><li>Mondo 4: nelle nubi azzurre lo scudo è spento. Mondo 5: il riquadro tratteggiato con gli ugelli accesi sta per prendere fuoco. Mondo 6: il vortice che cresce è un buco nero che ti attira. Mondo 7: il bordo tratteggiato arancione annuncia l'ondata di calore, riparati dietro i detriti dal lato opposto. Mondo 8: l'alone argentato avvisa che uno specchio sta per accendersi e rimandare indietro i colpi; l'aggancio automatico salta gli alieni con lo specchio acceso, quello a tocco no. Mondo 9: la scritta del settore dice quali 2 meccaniche ci sono. Mondo 10: il mirino tratteggiato è dove arriva un missile, la linea tratteggiata è dove scatta una mini-vespa.</li><li>Il bordo rosso indica da dove ti hanno colpito.</li></ul><button class="btn" id="bk">Indietro</button>`,[['bk',showPause]],'sheet')}
 // scelta di 1 potenziamento su 3
 function offer(elite){const noMs=!shipStats(SAVE.ship).ms&&!ship().hm,pool=SAVE.deck.map(id=>UPI[id]).filter(u=>(R.ups[u.id]|0)<(u.max||2)&&(!u.w||u.w===R.w)&&!(u.ms&&noMs)&&!(u.ab&&!ship().ab)&&!(u.sh&&u.sh!==ship().id));const out=[];
@@ -1596,7 +1695,7 @@ function showRoad(i){const nx=SEQ[i+1];
   [['rN',()=>{R.road.push('normale');startSector(i+1,'norm')}],['rC',()=>{R.road.push('cassa');startSector(i+1,'cassa')}],['rE',()=>{R.road.push('élite');startSector(i+1,'elite')}]],'sheet')}
 // fine run
 let LAST=null,OPENED=[];
-function endRun(){if(R.over)return;R.over=true;paused=true;const bonus=R.won?Math.round(R.cr/2):0;
+function endRun(){if(R.over)return;R.over=true;paused=true;MUS.jingle(R.won);const bonus=R.won?Math.round(R.cr/2):0;
   SAVE.cr+=R.cr+bonus;SAVE.pend+=R.box;const si=SEQ.slice(0,R.i+1).filter(s=>!s.bivio).length;if(R.w>1)SAVE['best'+R.w]=Math.max(SAVE['best'+R.w]|0,R.won?SECTORS+1:si);else SAVE.best=Math.max(SAVE.best|0,R.won?SECTORS+1:si);
   let unlock='';if(R.won){const u=[];if(R.w===1)SAVE.wins++;else SAVE['wins'+R.w]=(SAVE['wins'+R.w]|0)+1;const nw=R.w+1;if(nw<=NW&&!SAVE['w'+nw]){SAVE['w'+nw]=true;u.push('Nuovo mondo: '+WORLDS[nw].name)}
     const ns=SHIPS.filter(x=>x.req===R.w&&!SAVE.owned.includes(x.id));if(ns.length&&(SAVE['wins'+R.w]|0)===1)u.push('In hangar: '+ns.map(x=>x.name).join(', '));unlock=u.join(' · ')}
@@ -1631,7 +1730,7 @@ const LOCK_SVG='<svg width="28" height="28" viewBox="0 0 14 14" shape-rendering=
 const TICON={hangar:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 21h18M5 21V10l7-6 7 6v11M9 21v-6h6v6"/></svg>',mappa:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6l5-2 6 2 5-2v14l-5 2-6-2-5 2z"/><path d="M9 4v14M15 6v14"/></svg>',casse:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8h18v12H3zM3 8l3-4h12l3 4M10 12h4"/></svg>'};
 function tabBar(sel){const pend=SAVE.pend|0;return`<nav class="tb">${[['hangar','Hangar'],['mappa','Mappa'],['casse','Casse']].map(([k,n])=>`<button id="tb_${k}" class="${sel===k?'on':''}">${TICON[k]}<span>${n}</span>${k==='casse'&&pend?`<em>${pend}</em>`:''}</button>`).join('')}</nav>`}
 const tabActs=()=>[['tb_hangar',()=>{deckOpen=false;showHangar()}],['tb_mappa',()=>{hSel=null;deckOpen=false;showMap()}],['tb_casse',()=>{hSel=null;deckOpen=false;showCasse()}]];
-function topBar(t){return`<div class="tt"><b>${t}</b><span class="c">${fmtN(SAVE.cr)} cr</span>${(SAVE.frag|0)||fragShip()?`<span class="f">${SAVE.frag|0} fr</span>`:''}</div>`}
+function topBar(t){return`<div class="tt"><b>${t}</b><button class="mub" id="muB" aria-label="Musica sì/no">${MUS_IC()}</button><span class="c">${fmtN(SAVE.cr)} cr</span>${(SAVE.frag|0)||fragShip()?`<span class="f">${SAVE.frag|0} fr</span>`:''}</div>`}
 function paintArt(){card.querySelectorAll('canvas[data-a]').forEach(c=>{const[n,col]=c.dataset.a.split('|'),a=art(n,col,0);c.width=a.width;c.height=a.height;c.getContext('2d').drawImage(a,0,0)})}
 function openTabs(sel,title,body,acts,extra,key){open(`${topBar(title)}<div class="scr">${body}</div>${extra||''}${tabBar(sel)}`,[...tabActs(),...acts],'tabs',key||sel);paintArt()}
 function showHome(){showMap()}
