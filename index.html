@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Starhollow</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#060a13">
+<link rel="icon" type="image/png" href="icons/favicon-64.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Starhollow">
 <meta name="claude:search" content="Sparatutto spaziale roguelite per telefono, verticale e in pixel art: 10 mondi da 6 settori con ondate di alieni, bivi, mini boss e boss, scelta di 1 potenziamento su 3 dopo ogni settore. Fuori dalle run c'è un hangar con 6 navi da sbloccare e potenziare e casse con premi. Versione di prova per i tester.">
 <style>
 /* VOICE: strumento di prova, asciutto, leggibile al buio
@@ -1703,5 +1711,6 @@ if(TEST_MW)showHome();else if(TEST)startRun();else if(!SAVE.intro)showIntro();el
 requestAnimationFrame(loop);
 }
 </script>
+<script>if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
 </body>
 </html>

@@ -19,3 +19,10 @@ Alpha di test. Bilanciamento, grafica e nomi possono cambiare. Il salvataggio pu
 ## Licenza
 
 © 2026 Alessandro Bernini. Tutti i diritti riservati. Codice e grafica non possono essere copiati, modificati o ridistribuiti senza permesso scritto. Vedi [LICENSE](LICENSE).
+
+## Installare sul telefono
+
+- **Android (Chrome):** apri il link, menu ⋮ → «Installa app» (o «Aggiungi a schermata Home»).
+- **iPhone (Safari):** apri il link, tasto Condividi → «Aggiungi alla schermata Home».
+
+Dopo la prima apertura il gioco funziona anche offline.
