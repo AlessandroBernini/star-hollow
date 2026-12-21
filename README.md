@@ -15,3 +15,7 @@ Roguelite spaziale in pixel art per telefono, in verticale. Si gioca nel browser
 ## Stato
 
 Alpha di test. Bilanciamento, grafica e nomi possono cambiare. Il salvataggio può essere azzerato da una versione all'altra.
+
+## Licenza
+
+© 2026 Alessandro Bernini. Tutti i diritti riservati. Codice e grafica non possono essere copiati, modificati o ridistribuiti senza permesso scritto. Vedi [LICENSE](LICENSE).
