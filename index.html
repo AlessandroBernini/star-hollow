@@ -508,7 +508,9 @@ cv.addEventListener('pointerdown',ev=>{if(paused||P.joy)return;const r=cv.getBou
 cv.addEventListener('pointermove',ev=>{if(!P.joy||ev.pointerId!==P.joy.id)return;const r=cv.getBoundingClientRect();let dx=ev.clientX-r.left-P.joy.ox,dy=ev.clientY-r.top-P.joy.oy;const d=Math.hypot(dx,dy);if(d>12)P.joy.mv=true;if(d>JR){dx=dx/d*JR;dy=dy/d*JR}P.joy.dx=dx;P.joy.dy=dy});
 function tapTarget(sx,sy){if(!R||R.over||!E)return;const wx=(sx-vw/2)/sc+camX,wy=(sy-vh/2)/sc+camY;let b=null,bd=1e9;for(const e of E){if(e.dead||e.hid||e.egg)continue;const d=Math.hypot(e.x-wx,e.y-wy);if(d<e.r+34/sc&&d<bd){bd=d;b=e}}
   if(!b)for(const e of E){if(e.dead||!e.hid||e.ty!=='scav'||!e.rock||!rocks.includes(e.rock))continue;const k=e.rock,d=Math.hypot(k.x-wx,k.y-wy);if(d<k.r+34/sc&&d<bd){bd=d;b=e}}
-  if(b){P.man=b;P.tgt=b.hid?null:b;P.manT=.35}else if(P.man){P.man=null}}
+  // rocce dell'anello del Colosso (Mondo 2): si agganciano col tocco come le rocce con lo Scavatore
+  let rk=null;if(!b)for(const k of rocks){if(!k.ring)continue;const d=Math.hypot(k.x-wx,k.y-wy);if(d<k.r+34/sc&&d<bd){bd=d;rk=k}}
+  P.mrk=rk;if(rk){P.man=null;P.manT=.35}else if(b){P.man=b;P.tgt=b.hid?null:b;P.manT=.35}else if(P.man){P.man=null}}
 const endDrag=ev=>{if(P.joy&&ev.pointerId===P.joy.id){if(ev.type==='pointerup'&&!P.joy.mv&&performance.now()-P.joy.t0<350)tapTarget(P.joy.ox,P.joy.oy);P.joy=null}};cv.addEventListener('pointerup',endDrag);cv.addEventListener('pointercancel',endDrag);
 function switchCfg(to){const o=cfgVals().sh,ratio=o>0?P.sh/o:0;P.cfg=to;P.sh=ratio*cfgVals().sh;P.cfgCd=5}
 $('cf').addEventListener('click',()=>{if(paused||P.cfgCd>0)return;P.autoOn=false;switchCfg(1-P.cfg);buzz(12)});
@@ -525,7 +527,7 @@ function newRun(){const st=shipStats(SAVE.ship);W=curW();SEQ=WORLDS[W].seq;
 function startSector(i,mod){R.i=i;const def=SEQ[i];
   if(def.bivio){showRoad(i);return}
   R.mod=mod||'norm';R.sec=def.id;R.secStart=R.t;
-  E=[];shots=[];eb=[];fx=[];warn=[];trail=[];rocks=[];mines=[];zones=[];acid=[];pm=[];slowF=[];DEC=null;clouds=[];grids=[];holes=[];press=null;drops=[];P.inCloud=false;R.clT=12;R.grT=3;R.hoT=1.5;R.acT=6;heat=null;fires=[];embers=[];erupts=[];R.htT=6;R.hSide=1;por8=[];pmis=[];imp10=null;P.tgt=null;P.man=null;P.joy=null;P.eq=[];P.pk=[];
+  E=[];shots=[];eb=[];fx=[];warn=[];trail=[];rocks=[];mines=[];zones=[];acid=[];pm=[];slowF=[];DEC=null;clouds=[];grids=[];holes=[];press=null;drops=[];P.inCloud=false;R.clT=12;R.grT=3;R.hoT=1.5;R.acT=6;heat=null;fires=[];embers=[];erupts=[];R.htT=6;R.hSide=1;por8=[];pmis=[];imp10=null;P.tgt=null;P.man=null;P.mrk=null;P.joy=null;P.eq=[];P.pk=[];
   Object.assign(P,{x:AW/2,y:AH-220,vx:0,vy:0,lastHit:99});
   if(lv('patt')&&R.i>0){P.hp=Math.max(1,P.hp-P.mhp*.1);txt(P.x,P.y-50,'Patto: -10% scafo','#c9a0ff',1)}
   if(W===9)set9(def);if(WD().rocks)spawnRocks(def.boss==='colosso'?4:def.boss?6:WD().rocks);
@@ -643,7 +645,8 @@ function update(dt){
   if(P.man&&!P.man.hid&&!P.man.egg&&dist(P,P.man)-(P.man.boss?P.man.r*.6:0)<=range+80)P.tgt=P.man;
   else{if(P.tgt&&(P.tgt.dead||P.tgt.hid||dist(P,P.tgt)-(P.tgt.boss?P.tgt.r*.6:0)>range+80))P.tgt=null;
   {if(P.tgt&&(mirOn(P.tgt)||P.tgt.rev))P.tgt=null;const b=nearestEnemy(P,range,AUTOSK);if(b&&(!P.tgt||dist(P,P.tgt)>range||(P.tgt.shield&&!b.shield)))P.tgt=b}}
-  const rkM=P.man&&P.man.hid&&P.man.rock&&rocks.includes(P.man.rock)&&dist(P,P.man.rock)-P.man.rock.r<=range?P.man.rock:null;if(rkM)P.tgt=null;
+  if(P.mrk&&!rocks.includes(P.mrk))P.mrk=null;
+  const rkM=P.man&&P.man.hid&&P.man.rock&&rocks.includes(P.man.rock)&&dist(P,P.man.rock)-P.man.rock.r<=range?P.man.rock:P.mrk&&dist(P,P.mrk)-P.mrk.r<=range?P.mrk:null;if(rkM)P.tgt=null;
   const inR=P.tgt&&dist(P,P.tgt)-(P.tgt.boss?P.tgt.r*.6:0)<range;
   const face=rkM?Math.atan2(rkM.y-P.y,rkM.x-P.x):inR?Math.atan2(P.tgt.y-P.y,P.tgt.x-P.x):(moving?Math.atan2(P.vy,P.vx):P.ang);
   let da=((face-P.ang+Math.PI*3)%(Math.PI*2))-Math.PI;P.ang+=da*Math.min(1,dt*10);
@@ -1510,7 +1513,7 @@ function draw(){camera();
     blit(spr,p.x,p.y);g.globalAlpha=1;drawO46(e,p,spr);drawO7(e,p);drawO8(e,p,spr);drawO9(e,p,spr);
     if(e.ty==='scud'){const rr=(e.r+26)*sc;g.strokeStyle=e.pf>0?'#ffffff':'#8fa8ff';g.lineWidth=Math.max(3,Math.round(5*sc));g.beginPath();g.arc(p.x,p.y,rr,e.face-1.1,e.face+1.1);g.stroke()}
     const hy=Math.round(p.y+spr.ch/2+5);g.fillStyle='#000a';g.fillRect(Math.round(p.x-18),hy,36,4);g.fillStyle='#ff4f6d';g.fillRect(Math.round(p.x-18),hy,Math.round(36*Math.max(0,e.hp)/e.mhp),4)}
-  if(P.man&&!P.man.dead&&(!P.man.hid||(P.man.rock&&rocks.includes(P.man.rock)))){const e=P.man.hid?P.man.rock:P.man,p=w2s(e.x,e.y),r=Math.round(Math.max(PS*7,e.r*sc*.9)+Math.sin(performance.now()/150)*2+P.manT*40),L=11,T=3;g.fillStyle='#000';
+  if((P.mrk&&rocks.includes(P.mrk))||(P.man&&!P.man.dead&&(!P.man.hid||(P.man.rock&&rocks.includes(P.man.rock))))){const e=P.mrk&&rocks.includes(P.mrk)?P.mrk:P.man.hid?P.man.rock:P.man,p=w2s(e.x,e.y),r=Math.round(Math.max(PS*7,e.r*sc*.9)+Math.sin(performance.now()/150)*2+P.manT*40),L=11,T=3;g.fillStyle='#000';
     for(const[sx,sy]of[[-1,-1],[1,-1],[-1,1],[1,1]]){const cx=Math.round(p.x+sx*r),cy=Math.round(p.y+sy*r);g.fillRect((sx<0?cx:cx-L)-1,cy-(sy<0?0:T)-1,L+2,T+2);g.fillRect(cx-(sx<0?0:T)-1,(sy<0?cy:cy-L)-1,T+2,L+2)}g.fillStyle='#ffd24a';
     for(const[sx,sy]of[[-1,-1],[1,-1],[-1,1],[1,1]]){const cx=Math.round(p.x+sx*r),cy=Math.round(p.y+sy*r);g.fillRect(sx<0?cx:cx-L,cy-(sy<0?0:T),L,T);g.fillRect(cx-(sx<0?0:T),sy<0?cy:cy-L,T,L)}
     const q=Math.round(p.y-r-10);g.fillRect(Math.round(p.x)-1,q-6,3,3);g.fillRect(Math.round(p.x)-4,q-3,9,3);g.fillRect(Math.round(p.x)-1,q,3,3)}
@@ -1531,6 +1534,12 @@ function draw(){camera();
   else if(P.sh>0){const r=Math.round(PS*8);g.strokeStyle=`rgba(95,225,255,${.15+.4*P.sh/c.sh})`;g.lineWidth=P.cfg?3:2;g.strokeRect(Math.round(pp.x-r),Math.round(pp.y-r),r*2,r*2)}
   if(DEC){const d=w2s(DEC.x,DEC.y);g.globalAlpha=.3+.3*((R.t*6|0)%2);blit(sprite(ship().id,'#9fe8ff',dirOf(DEC.a),PS*11),d.x,d.y);g.globalAlpha=1}
   if(P.invT>0)g.globalAlpha=((R.t*12|0)%2)?.35:1;blit(sprite(ship().id,shipCol(ship().id),dirOf(P.ang),PS*11),pp.x,pp.y);g.globalAlpha=1;if(P.invT>0){g.save();const ic=icon(UPI.feni,'#ffd24a',Math.max(4,Math.round(PS*2))),yy=pp.y-PS*14;g.globalAlpha=Math.min(1,P.invT/.3);g.strokeStyle='#ffd24a';g.lineWidth=3;g.beginPath();g.arc(pp.x,pp.y,PS*9,0,7);g.stroke();blit(ic,pp.x,yy);g.font='700 '+Math.round(PS*5)+'px "Pixelify Sans",sans-serif';g.textAlign='center';g.fillStyle='#000';g.fillText('FENICE',pp.x+2,yy-(ic.ch||ic.height)/2-6+2);g.fillStyle='#ffd24a';g.fillText('FENICE',pp.x,yy-(ic.ch||ic.height)/2-6);g.restore()}
+  // 22/12 Alessandro: barretta sotto la nave che si riempie fino all'attivazione dell'abilità (solo abilità a tempo)
+  {const sid=ship().id,bars=[];
+    if(sid==='tempesta'){bars.push([1-Math.max(0,P.ipCd)/(10-.4*abl('imp')),'#c9a0ff']);bars.push([1-Math.max(0,P.hmCd)/(15-.6*abl('hm')),'#fff3a0'])}
+    else if(sid==='mietitore')bars.push(P.svN>0?[1,'#ffffff']:[1-Math.max(0,P.svCd)/(9-.3*abl('pau')),'#fff3a0']);
+    if(bars.length){const w=Math.round(PS*14),h=Math.max(3,Math.round(PS*.9)),x0=Math.round(pp.x-w/2);let y=Math.round(pp.y+PS*8+4);
+      for(const [f,col] of bars){const k=Math.max(0,Math.min(1,f));g.globalAlpha=.55;g.fillStyle='#04121a';g.fillRect(x0-1,y-1,w+2,h+2);g.globalAlpha=k>=1?1:.8;g.fillStyle=col;g.fillRect(x0,y,Math.round(w*k),h);y+=h+2}g.globalAlpha=1}}
   if(P.mv&&ship().id==='vespa')for(const m of P.mv){if(m.st==='off')continue;const q=w2s(m.x,m.y);if((m.st==='spin'||m.st==='go')&&m.tr&&m.tr.length>1){g.lineCap='round';for(let k=1;k<m.tr.length;k++){const a=w2s(m.tr[k-1].x,m.tr[k-1].y),b=w2s(m.tr[k].x,m.tr[k].y),f=k/m.tr.length;g.globalAlpha=.75*f;g.strokeStyle='#ffd24a';g.lineWidth=Math.max(2,Math.round(7*sc*f));g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke()}g.globalAlpha=1;g.lineCap='butt'}blit(sprite('vespa','#ffd24a',dirOf(m.a||0),PS*4),q.x,q.y)}
   for(const f of fx){const p=w2s(f.x,f.y);g.globalAlpha=Math.max(0,Math.min(1,f.life*1.5));
     if(f.ring){g.globalAlpha=f.life/.6;g.strokeStyle=f.col;g.lineWidth=3;g.beginPath();g.arc(pp.x,pp.y,PS*8+(.6-f.life)*90,0,7);g.stroke()}
