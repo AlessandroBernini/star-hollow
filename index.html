@@ -565,7 +565,7 @@ function enterPortal(){R.secT.push(R.sec+' '+fmtT(R.t-R.secStart));
 function nextAfter(){startSector(R.i+1)}
 
 // ---------- danno ----------
-function hurtPlayer(d,src,kind){if(P.hp<=0||paused||R.over||P.invT>0)return;if(kind==='tocco'&&lv('cora'))return;const s=ship();d*=WD().dmg*(W===9&&Q&&Q.def&&(Q.def.boss==='coppia'||Q.def.boss==='nucleo')?1.3:1)*(W>=9?.9:1);
+function hurtPlayer(d,src,kind){if(P.hp<=0||paused||R.over||P.invT>0)return;if(kind==='tocco'&&lv('cora'))return;const s=ship();d*=WD().dmg*(W===9&&Q&&Q.def&&(Q.def.boss==='coppia'||Q.def.boss==='nucleo')?1.3:1)*(W>=9?.9:1)*(W===10&&!(src&&src.boss)?.9:1);
   const c=cfgVals();let abs=c.abs;if(P.inCloud)abs=0;if(s.id==='bastione'&&bastOn())abs=Math.min(.95,abs+.3+.02*abl('muro'));
   const k2=W===10&&kind!=='tocco'?1.8:1,toSh=Math.min(P.sh/k2,d*abs);P.sh-=toSh*k2;P.hp-=d-toSh;if(d-toSh>0&&lv('vven')&&s.id==='vespa'&&src&&E.includes(src)&&!src.dead&&!src.hid)vespSend(src);
   if(toSh>0&&lv('ctrc')&&!(P.ctCd>0)){P.ctCd=1;boom(P.x,P.y,220,'#9fe8ff');for(const o of E)if(!o.dead&&!o.hid&&!o.boss&&dist(o,P)<220+o.r){const a=Math.atan2(o.y-P.y,o.x-P.x);o.x=clamp(o.x+Math.cos(a)*140,30,AW-30);o.y=clamp(o.y+Math.sin(a)*140,30,AH-30);o.dash=0;if(lv('ctrc')>1)dmgEnemy(o,200,'#9fe8ff')}}P.lastHit=0;P.hurtA=Math.atan2(src.y-P.y,src.x-P.x);P.hurtT=.6;R.hits++;R.dmgIn+=d-toSh;R.cause=(src.boss==='mini'?'Ariete Corazzato':src.name)||(src.ty?(TNAME[src.ty]?(kind==='tocco'?'urto con ':src.ty==='ariete'||kind==='coll'?'carica di ':'colpo di ')+TNAME[src.ty]:''):'')||kind||'';
@@ -1374,7 +1374,7 @@ function updPvesp(e,dt){const c=PIR.pvesp;pirMove(e,dt,c.sp,c.rng);pirFire(e,dt,
 function pmLaunch(e,tx,ty,T,r,dmg,col,name){pmis.push({x0:e.x,y0:e.y,x:clamp(tx,40,AW-40),y:clamp(ty,40,AH-40),t:T,T,r,dmg,col,name,src:e})}
 function updPlanc(e,dt){const c=PIR.planc;pirMove(e,dt,c.sp,c.rng);pirFire(e,dt,c);pirTouch(e,40,dt);
   e.mt=(e.mt??rnd(2,4))-dt;if(e.mt<=0&&dist(e,P)<750){e.mt=rnd(5.5,6.5);for(let i=0;i<2;i++){const a=rnd(0,7),d=i?rnd(40,90):0;pmLaunch(e,P.x+P.vx*(1+i*.25)+Math.cos(a)*d,P.y+P.vy*(1+i*.25)+Math.sin(a)*d,1.2+i*.25,60,240,'#ff4f6d','missile della Lancia pirata')}}}
-function updPmis(dt){for(const m of pmis){m.t-=dt;if(m.t<=0&&!m.done){m.done=1;m.ft=.3;boom(m.x,m.y,m.r,'#ffb36b');const d=Math.hypot(P.x-m.x,P.y-m.y);if(d<m.r+PR)hurtPlayer(m.dmg,{x:m.x,y:m.y,name:m.name},'missile');else if(d<m.r+90)R.dodged++}if(m.done)m.ft-=dt}pmis=pmis.filter(m=>!m.done||m.ft>0)}
+function updPmis(dt){for(const m of pmis){m.t-=dt;if(m.t<=0&&!m.done){m.done=1;m.ft=.3;boom(m.x,m.y,m.r,'#ffb36b');const d=Math.hypot(P.x-m.x,P.y-m.y);if(d<m.r+PR)hurtPlayer(m.dmg,{x:m.x,y:m.y,name:m.name,boss:m.src&&m.src.boss},'missile');else if(d<m.r+90)R.dodged++}if(m.done)m.ft-=dt}pmis=pmis.filter(m=>!m.done||m.ft>0)}
 // mini boss 10-3: Tempesta pirata. 75% di danno e velocità della Tempesta, niente missile pesante; l'Impulso cancella i tuoi laser (non i missili)
 function spawnPtemp(){const e={ty:'ptemp',boss:'ptemp',name:'Tempesta pirata',x:AW/2,y:520,vx:0,vy:0,r:30,hp:45000*mbK(),mhp:45000*mbK(),flash:0,cd:1.5,it:6,face:Math.PI/2,ccd:0,sl:0,ramCd:0,drCd:0,dgCd:1.6};E.push(e);Q.boss=e;Q.total=1}
 function updPtemp(e,dt){if(!e.fury&&e.hp<=e.mhp*.5){e.fury=1;e.it=Math.min(e.it,1.5);banner('TEMPESTA FURIOSA','Spara a coppie, più veloce, Impulso più spesso','#ff4f6d');boom(e.x,e.y,160,'#ff4f6d');buzz([40,30,40])}pirMove(e,dt,e.fury?300:225,e.fury?280:330);e.ccd-=dt;if(dist(e,P)<e.r+PR&&e.ccd<=0){e.ccd=.6;hurtPlayer(60,e,'tocco')}
