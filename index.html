@@ -163,6 +163,20 @@ button{font-family:Rajdhani,sans-serif;touch-action:manipulation;cursor:pointer}
 .row2{width:100%;display:flex;align-items:center;gap:10px;border:2px solid var(--line);background:var(--panel);color:var(--ink);padding:10px;text-align:left;min-height:52px;margin-top:12px}.row2 b{font-size:16px;flex:1}.row2 i{font-style:normal;color:var(--pl);font-size:20px;font-weight:700}
 .svt{display:block;width:100%;box-sizing:border-box;background:#060a13;color:var(--ink);border:2px solid var(--line);font:16px/1.25 ui-monospace,Menlo,monospace;padding:8px;resize:none;word-break:break-all;user-select:text;-webkit-user-select:text;touch-action:auto}
 .svs{background:#0a111e;border-left:3px solid var(--line);padding:6px 10px;font-size:15px!important}
+
+/* livelli Minaccia sulla mappa (23/12): ogni mondo ha il suo livello; il colore tinge il mondo, il tasto Gioca e la mappa del mondo scelto */
+.mzd{display:flex;align-items:center;gap:8px;margin-top:8px}
+.mzl{flex:none;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}.mzd.on .mzl{color:var(--mz)}
+.mzd.off small{font-size:13px;font-weight:600;color:var(--dim)}.mzk{color:#5a6a85;display:flex}
+.mzs{display:flex;gap:4px;flex:1}
+.mzs button{flex:1;height:44px;border:2px solid var(--c,var(--line));background:#0a0f1a;color:var(--c,var(--ink));font:700 20px Rajdhani,sans-serif;display:flex;align-items:center;justify-content:center;padding:0}
+.mzs button.on{background:var(--c);color:#0a0f1a}
+.mzs button:disabled{border:2px dashed var(--line);color:#3a4a65}
+.mzx{display:block;font-size:13px;font-weight:600;color:#c5d3e6;margin-top:4px}.mzx span{display:block;color:var(--dim)}
+.map.mz{background:radial-gradient(ellipse 80% 60% at 50% 40%,#2a0d18 0%,transparent 75%)}
+.wn.mz{border-color:var(--mz);background:#170e16}.wn.mz.sel{background:#24101a;box-shadow:0 0 0 4px #2a0d18,0 0 18px var(--mz)}.wn.mz.sel .k{color:var(--mz)}
+.wn .mzt{margin-left:auto;flex:none;font:700 18px Rajdhani,sans-serif;font-style:normal;background:var(--mz);color:#0a0f1a;padding:2px 7px}
+.sht.still{animation:none}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&display=swap">
 </head>
@@ -366,7 +380,7 @@ if(!SAVE.sb){SAVE.sb={};for(const id of SAVE.owned){sbInit(id,0);for(const d of 
 if(TEST_ALL){SAVE.owned=SHIPS.map(s=>s.id);SAVE.deck=UP.map(u=>u.id);SAVE.bon={hp:5,sh:5,dmg:5,sp:5};SAVE.sb={};for(const s of SHIPS){SAVE.sb[s.id]={};for(const d of SBON[s.id])SAVE.sb[s.id][d.id]=5}}
 if(SAVE.wins>0)SAVE.w2=true;for(let w=2;w<10;w++)if((SAVE['wins'+w]|0)>0)SAVE['w'+(w+1)]=true;
 if(TEST_MW){for(let w=2;w<=TEST_MW;w++)SAVE['w'+w]=true;SAVE.world=TEST_MW;SAVE.ship='lancia'}
-if(TEST_ALL){const hm=location.hash.match(/-(falco|bastione|lancia|vespa|tempesta|mietitore)(?:-b([0-5]))?$/);if(hm){SAVE.ship=hm[1];if(hm[2]!=null){const b=+hm[2];SAVE.bon={hp:b,sh:b,dmg:b,sp:b};for(const s of SHIPS)for(const d of SBON[s.id])SAVE.sb[s.id][d.id]=b}}}
+if(TEST_ALL){const hm=location.hash.match(/-(falco|bastione|lancia|vespa|tempesta|mietitore)(?:-b([0-5]))?(?:-m([0-5]))?$/);if(hm){if(hm[3]!=null)SAVE.mzS={[TEST_MW]:+hm[3]};SAVE.ship=hm[1];if(hm[2]!=null){const b=+hm[2];SAVE.bon={hp:b,sh:b,dmg:b,sp:b};for(const s of SHIPS)for(const d of SBON[s.id])SAVE.sb[s.id][d.id]=b}}}
 const wOpen=w=>w===1||(w<=NW&&!!SAVE['w'+w]),curW=()=>wOpen(SAVE.world)?SAVE.world:1;
 const save=()=>{if(TEST)return;try{localStorage.setItem(KEY,JSON.stringify(SAVE))}catch(e){}};
 const ship=()=>SHIPS.find(s=>s.id===SAVE.ship);
@@ -520,10 +534,15 @@ document.addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.targ
 $('pb').addEventListener('click',()=>{if(R&&!R.over&&ov.hidden)showPause()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){save();if(!paused&&R&&!R.over)showPause()}});addEventListener('pagehide',()=>save());
 
+// ---------- livelli Minaccia (23/12): 1-5 costruiti, le regole si sommano salendo ----------
+// 23/12 Alessandro: ogni mondo ha la sua Minaccia. Vincere il mondo apre la Minaccia 1 di quel mondo; vincerlo a N apre N+1 (solo lì). Avvisi mai accorciati.
+const MZ_MAX=5,MZ_EL=[0,1,1,2,2,3],MZ_DMG=[0,0,.15,.15,.3,.3],MZ_COL=['#5fe1ff','#ffd24a','#ffb347','#ff8a4a','#ff5a3d','#ff2d55'];
+const mzOpen=w=>TEST_ALL?MZ_MAX:((w===1?SAVE.wins:SAVE['wins'+w])|0)>0?Math.min(MZ_MAX,((SAVE.mzW||{})[w]|0)+1):0,mzLv=w=>Math.min((SAVE.mzS||{})[w]|0,mzOpen(w));
+const mzDesc=l=>l?`${MZ_EL[l]} élite in più per ondata${MZ_DMG[l]?' · colpi alieni +'+Math.round(MZ_DMG[l]*100)+'%':''} · +${l} ${l>1?'casse':'cassa'} alla prima vittoria`:'Il gioco normale, senza regole in più.';
 // ---------- run e settori ----------
 function cfgVals(){const s=shipStats(SAVE.ship);return {sp:s.sp,sh:s.sh*.8,abs:.65}}
 function newRun(){const st=shipStats(SAVE.ship);W=curW();SEQ=WORLDS[W].seq;
-  R={w:W,i:0,mod:'norm',ups:{},cr:0,box:0,t:0,kills:0,hits:0,dmgIn:0,dodged:0,taps:0,picks:[],road:[],fen:false,won:false,over:false,cause:'',sec:SEQ[0].id,ban:null,dodgeT:0,mis:0,secT:[]};
+  R={w:W,mz:mzLv(W),i:0,mod:'norm',ups:{},cr:0,box:0,t:0,kills:0,hits:0,dmgIn:0,dodged:0,taps:0,picks:[],road:[],fen:false,won:false,over:false,cause:'',sec:SEQ[0].id,ban:null,dodgeT:0,mis:0,secT:[]};
   P.cfg=0;P.autoOn=false;P.cfgCd=0;P.mhp=st.hp;P.hp=st.hp;P.sh=cfgVals().sh;P.abCd=0;P.shots=0;P.msCd=2;P.mv=null;P.ipCd=4;P.hmCd=3;P.svCd=4;P.svN=0;P.imT=null;P.adT=0;P.ctCd=0;P.movT=0;P.pmT=0;P.esT=null;P.icT=0;P.pz=10;P.pzT=0;P.dang=0;P.eq=[];P.pk=[];P.ovK=0;P.ovT=0;P.gmN=0;P.ecL=0;P.svE=1;P.invT=0;
   SAVE.runs++;save()}
 function startSector(i,mod){R.i=i;const def=SEQ[i];
@@ -541,9 +560,9 @@ function startSector(i,mod){R.i=i;const def=SEQ[i];
   banner('Settore '+def.id,sub,def.boss?'#ff4f6d':'#5fe1ff');close()}
 function mkEnemy(ty,x,y,elite){const T=TYPES[ty],k=(R.mod==='elite'?2:1)*(elite?2:1)*WD().hp;
   return{ty,x,y,vx:0,vy:0,r:T.r*(elite?1.4:1),hp:T.hp*k,mhp:T.hp*k,cd:rnd(.8,2),tele:0,dash:0,flash:0,elite:!!elite,sl:0,ramCd:0,drCd:0,pull:0,face:-Math.PI/2,st:ty==='scav'?'out':null,t:ty==='scav'?rnd(.6,1.4):0}}
-function spawnWave(w){if(W>=4&&W<=8&&Q&&Q.def&&Q.def.waves){w=Object.assign({},w);let k=null;for(const t in w)if(t!=='elite'&&TYPES[t]&&(k===null||w[t]>w[k]))k=t;if(k)w[k]+=Q.wave<2?1:2}for(const k in w){let n=k==='elite'?w[k]:(R.mod==='cassa'?Math.ceil(w[k]/2):w[k]);if(k==='tess'&&n%2)n++;for(let j=0;j<n;j++){const pool=W===10?['pbast','pvesp','planc']:W===9?R.pool9:W===8?['prisma','dopp','rifr']:W===7?['sala','brace','elio']:W===6?['fion','mass','salt']:W===5?['sald','gru','ariete']:W===4?['scint','medu','cond']:W===3?['gemm','spet','ariete','cecchino']:W===2?['scav','semi','scud','ariete','cecchino']:['ronzo','ariete','cecchino'],ty=k==='elite'?pool[Math.random()*pool.length|0]:k==='fram'?FR9[Math.random()*FR9.length|0]:k;let p;
+function spawnWave(w){const eB=w.elite|0;if(R.mz&&MZ_EL[R.mz]){w=Object.assign({},w);w.elite=(w.elite|0)+MZ_EL[R.mz]}if(W>=4&&W<=8&&Q&&Q.def&&Q.def.waves){w=Object.assign({},w);let k=null;for(const t in w)if(t!=='elite'&&TYPES[t]&&(k===null||w[t]>w[k]))k=t;if(k)w[k]+=Q.wave<2?1:2}for(const k in w){let n=k==='elite'?w[k]:(R.mod==='cassa'?Math.ceil(w[k]/2):w[k]);if(k==='tess'&&n%2)n++;for(let j=0;j<n;j++){const pool=W===10?['pbast','pvesp','planc']:W===9?R.pool9:W===8?['prisma','dopp','rifr']:W===7?['sala','brace','elio']:W===6?['fion','mass','salt']:W===5?['sald','gru','ariete']:W===4?['scint','medu','cond']:W===3?['gemm','spet','ariete','cecchino']:W===2?['scav','semi','scud','ariete','cecchino']:['ronzo','ariete','cecchino'],ty=k==='elite'?pool[Math.random()*pool.length|0]:k==='fram'?FR9[Math.random()*FR9.length|0]:k;let p;
   for(let t=0;t<30;t++){if(ty==='torr'){p={x:Math.random()<.5?50:AW-50,y:clamp(P.y+rnd(-500,300),100,AH-100)};break}p={x:rnd(80,AW-80),y:clamp(P.y+rnd(-900,500),100,AH-100)};if(ty==='scav'&&rocks.length){const rk=rocks[Math.random()*rocks.length|0];p={x:rk.x,y:rk.y};if(dist(p,P)>380)break;continue}if(dist(p,P)>380&&!rockAt(p.x,p.y,20))break}
-  warn.push({x:p.x,y:p.y,ty,t:.9,elite:k==='elite',fram:k==='fram'})}}}
+  warn.push({x:p.x,y:p.y,ty,t:.9,elite:k==='elite',fram:k==='fram',mzE:k==='elite'&&j>=eB})}}}
 function spawnMini(){const e=mkEnemy('ariete',AW/2,500);e.r=44;e.hp=e.mhp=900*12*(R.mod==='elite'?2:R.mod==='cassa'?.5:1);e.boss='mini';e.name='Ariete Corazzato';e.st='move';e.t=1.6;e.n=0;E.push(e);Q.boss=e;Q.total=1}
 function spawnMadre(){const e={ty:'madre',boss:'madre',name:'Madre Sciame',x:AW/2,y:430,vx:0,vy:0,r:120,hp:36000,mhp:36000,flash:0,ph:1,rt:2,tele:0,shield:false,vt:0,beamA:Math.PI/2,beamOn:0,bcd:0,ct:5,st:'drift',t:0,ccd:0,sl:0,ramCd:0,drCd:0};E.push(e);Q.boss=e;Q.total=1}
 // ---------- Mondo 2: rocce, mine, zone di ghiaccio, boss ----------
@@ -569,7 +588,7 @@ function enterPortal(){R.secT.push(R.sec+' '+fmtT(R.t-R.secStart));
 function nextAfter(){startSector(R.i+1)}
 
 // ---------- danno ----------
-function hurtPlayer(d,src,kind){if(P.hp<=0||paused||R.over||P.invT>0)return;if(kind==='tocco'&&lv('cora'))return;const s=ship();d*=WD().dmg*(W===9&&Q&&Q.def&&(Q.def.boss==='coppia'||Q.def.boss==='nucleo')?1.3:1)*(W>=9?.9:1)*(W===10&&!(src&&src.boss)?.9:1);
+function hurtPlayer(d,src,kind){if(P.hp<=0||paused||R.over||P.invT>0)return;if(kind==='tocco'&&lv('cora'))return;const s=ship();d*=WD().dmg*(W===9&&Q&&Q.def&&(Q.def.boss==='coppia'||Q.def.boss==='nucleo')?1.3:1)*(W>=9?.9:1)*(W===10&&!(src&&src.boss)?.9:1)*(1+(MZ_DMG[R.mz|0]||0));
   const c=cfgVals();let abs=c.abs;if(P.inCloud)abs=0;if(s.id==='bastione'&&bastOn())abs=Math.min(.95,abs+.3+.02*abl('muro'));
   const k2=W===10&&kind!=='tocco'?1.8:1,toSh=Math.min(P.sh/k2,d*abs);P.sh-=toSh*k2;P.hp-=d-toSh;if(d-toSh>0&&lv('vven')&&s.id==='vespa'&&src&&E.includes(src)&&!src.dead&&!src.hid)vespSend(src);
   if(toSh>0&&lv('ctrc')&&!(P.ctCd>0)){P.ctCd=1;boom(P.x,P.y,220,'#9fe8ff');for(const o of E)if(!o.dead&&!o.hid&&!o.boss&&dist(o,P)<220+o.r){const a=Math.atan2(o.y-P.y,o.x-P.x);o.x=clamp(o.x+Math.cos(a)*140,30,AW-30);o.y=clamp(o.y+Math.sin(a)*140,30,AH-30);o.dash=0;if(lv('ctrc')>1)dmgEnemy(o,200,'#9fe8ff')}}P.lastHit=0;P.hurtA=Math.atan2(src.y-P.y,src.x-P.x);P.hurtT=.6;R.hits++;R.dmgIn+=d-toSh;R.cause=(src.boss==='mini'?'Ariete Corazzato':src.name)||(src.ty?(TNAME[src.ty]?(kind==='tocco'?'urto con ':src.ty==='ariete'||kind==='coll'?'carica di ':'colpo di ')+TNAME[src.ty]:''):'')||kind||'';
@@ -595,7 +614,7 @@ function killEnemy(e){if(e.dead)return;if(e.fake){fakeHit(e);return}if(e.ty==='d
   else if(e.boss==='giga'){R.box++;txt(e.x,e.y-60,'+1 cassa','#ffd24a',1)}
   else if(e.boss==='madre'||e.boss==='colosso'||e.boss==='cuore'||e.boss==='occhio'||e.boss==='fonderia'||e.boss==='sing'||e.boss==='corona'||e.boss==='rspec'||e.boss==='nucleo'||e.boss==='ammir'){R.box+=2;txt(e.x,e.y-60,'+2 casse','#ffd24a',1)}
   else if(e.boss==='gem'){if(e.mate.dead){R.box++;txt(e.x,e.y-60,'+1 cassa','#ffd24a',1)}else{e.mate.rage=true;txt(e.mate.x,e.mate.y-50,'GEMELLO FURIOSO','#ff4f6d',1);buzz([30,30,30])}}
-  else if(Math.random()<(e.elite?.5:.02)){R.box++;txt(e.x,e.y-52,'+1 cassa','#ffd24a',1)}
+  else if(Math.random()<(e.elite&&!e.mzE?.5:.02)){R.box++;txt(e.x,e.y-52,'+1 cassa','#ffd24a',1)}
   if(P.tgt===e)P.tgt=null;
   if(lv('deto')&&!e.boss){const rr=lv('deto')>1?170:120,dd=lv('deto')>1?500:300;boom(e.x,e.y,rr,'#ffb36b');for(const o of E)if(!o.dead&&o!==e&&dist(o,e)<rr+o.r)dmgEnemy(o,dd,'#ffb36b')}
   if(e.boss==='madre'||e.boss==='colosso'||e.boss==='cuore'||e.boss==='occhio'||e.boss==='fonderia'||e.boss==='sing'||e.boss==='corona'||e.boss==='rspec'||e.boss==='nucleo'||e.boss==='ammir'){for(const o of E)if(o!==e)o.dead=true;grids=[];eb=[];warn=[];mines=[];zones=[];acid=[];clouds=[];grids=[];holes=[];press=null;drops=[];Q.fog=null;P.inCloud=false;heat=null;fires=[];erupts=[];por8=[];pmis=[];imp10=null}
@@ -636,7 +655,7 @@ function update(dt){
   if(DEC){DEC.t-=dt;if(DEC.t<=0)DEC=null}
   if(lv('intc')){P.icT-=dt;if(P.icT<=0){let bb=null,bd=160;for(const b of eb){if(b.ref)continue;const d=Math.hypot(b.x-P.x,b.y-P.y);if(d<bd){bd=d;bb=b}}if(bb){eb=eb.filter(o=>o!==bb);for(let i=0;i<6;i++)fx.push({x:bb.x,y:bb.y,vx:rnd(-120,120),vy:rnd(-120,120),life:.4,spark:1});P.icT=lv('intc')>1?2:3}}}
   // ondate
-  for(const w of warn){w.t-=dt;if(w.t<=0){const ne=mkEnemy(w.ty,w.x,w.y,w.elite);if(w.ty==='scav'){const k=rockAt(w.x,w.y,0);if(k){ne.rock=k;ne.hid=true;ne.st='hid';ne.t=rnd(.4,1)}}if(w.ty==='tess')pairTess(ne);if(w.ty==='spet'){ne.st='walk';ne.t=rnd(1.5,3)}if(w.ty==='salt'){const h=holes.find(h=>h.t<=0&&!h.fix&&dist(h,P)<700);if(h){ne.st='in';ne.hid=true;ne.hole=h;ne.x=h.x;ne.y=h.y;ne.t=rnd(.5,1.5)}}if(w.fram)ne.fram=1;if(w.esc)ne.esc=1;E.push(ne);w.done=1}}warn=warn.filter(w=>!w.done);
+  for(const w of warn){w.t-=dt;if(w.t<=0){const ne=mkEnemy(w.ty,w.x,w.y,w.elite);if(w.ty==='scav'){const k=rockAt(w.x,w.y,0);if(k){ne.rock=k;ne.hid=true;ne.st='hid';ne.t=rnd(.4,1)}}if(w.ty==='tess')pairTess(ne);if(w.ty==='spet'){ne.st='walk';ne.t=rnd(1.5,3)}if(w.ty==='salt'){const h=holes.find(h=>h.t<=0&&!h.fix&&dist(h,P)<700);if(h){ne.st='in';ne.hid=true;ne.hole=h;ne.x=h.x;ne.y=h.y;ne.t=rnd(.5,1.5)}}if(w.fram)ne.fram=1;if(w.mzE)ne.mzE=1;if(w.esc)ne.esc=1;E.push(ne);w.done=1}}warn=warn.filter(w=>!w.done);
   if(Q.def.waves&&!Q.portal){const nA=E.filter(e=>!e.dead&&!e.fake).length,early=W>=4&&W<=8&&Q.wave+1<Q.def.waves.length,alive=(early?nA>2:nA>0)||warn.length;
     if(!alive){Q.waveT-=dt;if(Q.waveT<=0){if(Q.wave+1<Q.def.waves.length){Q.wave++;spawnWave(Q.def.waves[Q.wave]);if(WD().acid&&Q.wave>0)spawnAcid(2,false);Q.waveT=1.2;if(Q.wave>0)txt(P.x,P.y-70,'Ondata '+(Q.wave+1)+'/'+Q.def.waves.length,'#8aa0bd',1)}else sectorClear()}}}
   if(Q.def.boss&&!Q.boss&&!Q.portal&&!E.some(e=>!e.dead)&&!warn.length)sectorClear();
@@ -1569,7 +1588,7 @@ let pwKey='';
 function hud(){if(!R)return;const c=cfgVals();$('hpF').style.width=(P.hp/P.mhp*100)+'%';$('hpT').textContent='Scafo '+fmtN(P.hp);$('hpB').classList.toggle('low',P.hp<P.mhp*.35);
   $('shF').style.width=(c.sh?P.sh/c.sh*100:0)+'%';$('shT').textContent=P.inCloud?'Scudo spento':'Scudo '+fmtN(P.sh);$('shF').parentNode.classList.toggle('off',!!P.inCloud);$('cr').textContent='+'+fmtN(R.cr)+' cr';$('bx').textContent=R.box+(R.box===1?' cassa':' casse');$('tm').textContent=fmtT(R.t);
   const si=SEQ.slice(0,R.i+1).filter(s=>!s.bivio).length;
-  $('secT').innerHTML=Q?`Settore ${R.sec} <span style="color:#8aa0bd">${si}/${SECTORS}</span>${Q.def.waves?` · ondata ${Math.max(1,Q.wave+1)}/${Q.def.waves.length}`:Q.def.id.endsWith('-3')?' · mini boss':' · big boss'}${R.mod!=='norm'?` <span style="color:${R.mod==='elite'?'#c9a0ff':'#ffd24a'}">${R.mod==='elite'?'élite':'cassa'}</span>`:''}`:'';
+  $('secT').innerHTML=Q?`Settore ${R.sec} <span style="color:#8aa0bd">${si}/${SECTORS}</span>${Q.def.waves?` · ondata ${Math.max(1,Q.wave+1)}/${Q.def.waves.length}`:Q.def.id.endsWith('-3')?' · mini boss':' · big boss'}${R.mz?` <span style="color:${MZ_COL[R.mz]}">M${R.mz}</span>`:''}${R.mod!=='norm'?` <span style="color:${R.mod==='elite'?'#c9a0ff':'#ffd24a'}">${R.mod==='elite'?'élite':'cassa'}</span>`:''}`:'';
   $('misF').style.width=Q?(Q.portal||!Q.total?100:Math.min(100,(Q.boss?(1-Math.max(0,Q.boss.hp)/Q.boss.mhp):Q.done/Q.total)*100))+'%':'0';
   $('cfA').classList.toggle('on',P.cfg===0);$('cfB').classList.toggle('on',P.cfg===1);$('cdC').style.height=(P.cfgCd/5*100)+'%';
   const key=JSON.stringify(R.ups);if(key!==pwKey){pwKey=key;$('pw').innerHTML=Object.keys(R.ups).map(id=>`<span title="${UPI[id].n}"><canvas data-i="${id}"></canvas>${R.ups[id]>1?'II':''}</span>`).join('');$('pw').querySelectorAll('canvas').forEach(cn=>{const ic=icon(UPI[cn.dataset.i],upCol(UPI[cn.dataset.i]),2);cn.width=ic.width;cn.height=ic.height;cn.getContext('2d').drawImage(ic,0,0)})}}
@@ -1707,10 +1726,12 @@ function showRoad(i){const nx=SEQ[i+1];
 // fine run
 let LAST=null,OPENED=[];
 function endRun(){if(R.over)return;R.over=true;paused=true;MUS.jingle(R.won);const bonus=R.won?Math.round(R.cr/2):0;
+  // casse extra solo alla prima vittoria di quel livello in quel mondo (Alessandro 23/12: niente farm del Mondo 1 a Minaccia 5)
+  const mzO=mzOpen(R.w),mzB=R.won&&R.mz>((SAVE.mzW||{})[R.w]|0)?R.mz:0;if(R.won&&R.mz){R.box+=mzB;SAVE.mzW=SAVE.mzW||{};SAVE.mzW[R.w]=Math.max(SAVE.mzW[R.w]|0,R.mz)}
   SAVE.cr+=R.cr+bonus;SAVE.pend+=R.box;const si=SEQ.slice(0,R.i+1).filter(s=>!s.bivio).length;if(R.w>1)SAVE['best'+R.w]=Math.max(SAVE['best'+R.w]|0,R.won?SECTORS+1:si);else SAVE.best=Math.max(SAVE.best|0,R.won?SECTORS+1:si);
   let unlock='';if(R.won){const u=[];if(R.w===1)SAVE.wins++;else SAVE['wins'+R.w]=(SAVE['wins'+R.w]|0)+1;const nw=R.w+1;if(nw<=NW&&!SAVE['w'+nw]){SAVE['w'+nw]=true;u.push('Nuovo mondo: '+WORLDS[nw].name)}
-    const ns=SHIPS.filter(x=>x.req===R.w&&!SAVE.owned.includes(x.id));if(ns.length&&(SAVE['wins'+R.w]|0)===1)u.push('In hangar: '+ns.map(x=>x.name).join(', '));unlock=u.join(' · ')}
-  save();LAST={w:R.w,won:R.won,sec:R.sec,t:R.t,kills:R.kills,cr:R.cr,bonus,box:R.box,unlock,cause:R.cause};OPENED=[];
+    const ns=SHIPS.filter(x=>x.req===R.w&&!SAVE.owned.includes(x.id));if(ns.length&&(SAVE['wins'+R.w]|0)===1)u.push('In hangar: '+ns.map(x=>x.name).join(', '));if(mzOpen(R.w)>mzO)u.push(`Nuovo: Minaccia ${mzOpen(R.w)} in ${WORLDS[R.w].name}`);unlock=u.join(' · ')}
+  save();LAST={w:R.w,won:R.won,sec:R.sec,t:R.t,kills:R.kills,cr:R.cr,bonus,box:R.box,unlock,cause:R.cause,mz:R.mz,mzB};OPENED=[];
   setTimeout(()=>showCasse(),R.won?900:700)}
 const CRT={up:{n:'POTENZIAMENTO',col:'#c9a0ff'},fr:{n:'FRAMMENTI',col:'#ffb36b'},cr:{n:'CREDITI',col:'#c4d3e8'}};
 // casse (17/12): 45% sblocca un potenziamento, 35% frammenti di nave, 20% crediti; se un premio non serve più esce il successivo
@@ -1736,7 +1757,7 @@ const BOSS_ART={1:['madre','#d14bb0'],2:['colosso','#8fd8ff'],3:['cuore','#ff4f8
 const WDESC={1:'Il primo mondo: Ronzo, Ariete e Cecchino. Qui impari a schivare.',2:'Rocce di ghiaccio che fermano i colpi, 3 alieni nuovi, alieni più resistenti (+50%) e colpi più forti (+30%).',3:'Nubi di spore acide che compaiono nell\'arena, 3 alieni nuovi, alieni con vita doppia e colpi più forti (+40%).',4:'Nubi ioniche che spengono lo scudo, 3 alieni nuovi, alieni con vita ×2,5 e colpi +50%.',5:'Fiammate a riquadri dagli ugelli del cantiere, 3 alieni nuovi, alieni con vita ×3 e colpi +60%.',6:'Buchi neri che attirano te e i colpi, 3 alieni nuovi, alieni con vita ×3,5 e colpi +70%.',7:'Ondate di calore da cui ripararsi dietro i detriti, 3 alieni nuovi, alieni con vita ×4 e colpi +80%.',8:'Alieni con specchi a tempo che rimandano indietro i colpi, 3 alieni nuovi, alieni con vita ×4,5 e colpi +90%.',9:'Ogni settore mescola 2 meccaniche dei mondi 1-8, estratte a caso a ogni run. Alieni con vita ×5 e colpi ×2.',10:'Il finale: solo navi pirata che si muovono come te, nessun pericolo d\'arena. Battere l\'Ammiraglia è difficilissimo.'};
 const WLOCK=['','','Batti la Madre Sciame','Batti il Colosso di Ghiaccio','Batti il Cuore dell\'Alveare','Batti l\'Occhio della Nebulosa','Batti la Fonderia','Batti la Singolarità','Batti la Corona','Batti la Regina degli Specchi','Batti il Nucleo'];
 const wWon=w=>((w===1?SAVE.wins:SAVE['wins'+w])|0)>0;
-function wRec(w){const b=(w===1?SAVE.best:SAVE['best'+w])|0;if(b>SECTORS||wWon(w))return'✓ vinto';if(!b)return'mai giocato';const ss=WORLDS[w].seq.filter(s=>!s.bivio);return'record: settore '+(ss[b-1]||ss[0]).id}
+function wRec(w){const b=(w===1?SAVE.best:SAVE['best'+w])|0;const mz=(SAVE.mzW||{})[w]|0;if(b>SECTORS||wWon(w))return'✓ vinto'+(mz?' · record Minaccia '+mz:'');if(!b)return'mai giocato';const ss=WORLDS[w].seq.filter(s=>!s.bivio);return'record: settore '+(ss[b-1]||ss[0]).id}
 const LOCK_SVG='<svg width="28" height="28" viewBox="0 0 14 14" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M5 1h4v1H5zM4 2h1v4H4zM9 2h1v4H9zM2 6h10v7H2z"/><path fill="#0a0f1a" d="M6 8h2v3H6z"/></svg>';
 const TICON={hangar:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 21h18M5 21V10l7-6 7 6v11M9 21v-6h6v6"/></svg>',mappa:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6l5-2 6 2 5-2v14l-5 2-6-2-5 2z"/><path d="M9 4v14M15 6v14"/></svg>',casse:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8h18v12H3zM3 8l3-4h12l3 4M10 12h4"/></svg>'};
 function tabBar(sel){const pend=SAVE.pend|0;return`<nav class="tb">${[['hangar','Hangar'],['mappa','Mappa'],['casse','Casse']].map(([k,n])=>`<button id="tb_${k}" class="${sel===k?'on':''}">${TICON[k]}<span>${n}</span>${k==='casse'&&pend?`<em>${pend}</em>`:''}</button>`).join('')}</nav>`}
@@ -1746,33 +1767,41 @@ function paintArt(){card.querySelectorAll('canvas[data-a]').forEach(c=>{const[n,
 function openTabs(sel,title,body,acts,extra,key){open(`${topBar(title)}<div class="scr">${body}</div>${extra||''}${tabBar(sel)}`,[...tabActs(),...acts],'tabs',key||sel);paintArt()}
 function showHome(){showMap()}
 function bonusLine(){const sid=SAVE.ship,t=SBON[sid].filter(d=>blv(sid,d.id)).map(d=>{const l=blv(sid,d.id);return d.st?`${d.n.toLowerCase()} +${l*3}%`:`${d.n.toLowerCase()} ${d.v(l)}`});return t.length?`Bonus ${ship().name}:<br>`+t.join(' · '):`Nessun bonus sulla ${ship().name}:<br>si comprano nell'hangar`}
+// selettore Minaccia del mondo (23/12, Alessandro): solo nella scheda che si apre toccando il mondo; chiuso con la spiegazione se il mondo non è ancora vinto
+function mzRow(w,p){const mo=mzOpen(w),ml=mzLv(w),mc=MZ_COL[ml];
+  if(!mo)return`<div class="mzd off"><span class="mzl">Minaccia</span><span class="mzk">${LOCK_SVG.replace(/28/g,'16')}</span><small>Vinci questo mondo per aprire la Minaccia 1</small></div>`;
+  return`<div class="mzd${ml?' on':''}" style="--mz:${mc}"><span class="mzl">Minaccia</span><div class="mzs">${[...Array(MZ_MAX+1).keys()].map(k=>k<=mo?`<button id="${p}${k}" class="${k===ml?'on':''}" style="--c:${MZ_COL[k]}" aria-label="Minaccia ${k}">${k}</button>`:`<button disabled aria-label="Minaccia ${k} bloccata">${LOCK_SVG.replace(/28/g,'14')}</button>`).join('')}</div></div>
+<small class="mzx">${mzDesc(ml)}${mo<MZ_MAX?` <span>Vinci a Minaccia ${mo} per aprire la ${mo+1}.</span>`:''}</small>`}
 function worldSheet(w){const[a,c]=BOSS_ART[w],s=ship(),st=shipStats(s.id);
   const strip=SHIPS.filter(x=>SAVE.owned.includes(x.id)||reqOk(x)).map(x=>{const own=SAVE.owned.includes(x.id),on=x.id===SAVE.ship,sub=on?'in uso':own?'tua':x.frag?`${Math.min(SAVE.frag|0,x.frag)}/${x.frag} fr`:fmtN(x.price)+' cr';
     return`<button class="sc${on?' on':''}${own?'':' off'}" id="sc_${x.id}"><canvas data-a="${x.id}|${own?shipCol(x.id):'#4a5a75'}"></canvas><b style="color:${own?shipCol(x.id):'var(--dim)'}">${x.name}</b><small>${sub}</small></button>`}).join('');
   const d=(k,n)=>{const df=st[k]-s[k];return`<div><span>${n}</span><b>${fmtN(st[k])}</b>${df?` <em>(+${fmtN(df)} bonus)</em>`:''}</div>`};
-  return`<div class="shd" id="shd"></div><div class="sht" role="dialog" aria-label="Mondo ${w}">
+  return`<div class="shd" id="shd"></div><div class="sht" role="dialog" aria-label="Mondo ${w}" data-w="${w}">
 <div class="wh"><canvas data-a="${a}|${c}"></canvas><div><span class="lb" style="margin:0">Mondo ${w}</span><h1 style="margin:0">${WORLDS[w].name}</h1><b style="font-size:14px;color:${wWon(w)?'var(--base)':'var(--gold)'}">${wRec(w)}</b></div><button class="x" id="shx" aria-label="Chiudi">×</button></div>
-<p>${WDESC[w]}</p><p class="note">${SECTORS} settori: mini boss al 3°, big boss al ${SECTORS}°.</p>
+<p>${WDESC[w]}</p><p class="note">${SECTORS} settori: mini boss al 3°, big boss al ${SECTORS}°.</p>${mzRow(w,'mzs')}
 <span class="lb">Nave · tocca per cambiarla</span><div class="strip">${strip}</div>
 <span class="lb">${s.name} con i tuoi bonus</span><div class="st4">${d('hp','Scafo')}${d('sh','Scudo')}${d('dmg','Danno/colpo')}${d('sp','Velocità')}</div>
 <p class="note">${s.ab?'Abilità: '+s.ab+', '+s.abT+'. ':'Nessuna abilità speciale. '}Missili: ${st.ms?st.ms+' ogni 6 s':s.hm?'1 pesante ogni 15 s':'nessuno'}.</p>
-<button class="btn go" id="run2">GIOCA · MONDO ${w}</button></div>`}
-function showMap(sw){LAST=null;const cw=curW(),fresh=card.dataset.k!=='mappa'||ov.hidden;let minLock=0;for(let w=1;w<=NW;w++)if(!wOpen(w)){minLock=w;break}
+<button class="btn go" id="run2"${mzLv(w)?` style="background:${MZ_COL[mzLv(w)]}"`:''}>GIOCA · MONDO ${w}${mzLv(w)?' · MINACCIA '+mzLv(w):''}</button></div>`}
+function showMap(sw){LAST=null;const ps=card.querySelector('.sht'),still=!!(sw&&ps&&+ps.dataset.w===sw),pst=ps?ps.scrollTop:0;const cw=curW(),fresh=card.dataset.k!=='mappa'||ov.hidden;let minLock=0;for(let w=1;w<=NW;w++)if(!wOpen(w)){minLock=w;break}
   const nodes=[];for(let w=NW;w>=1;w--){if(wOpen(w)){const[a,c]=BOSS_ART[w],sel=w===cw,nm=WORLDS[w].name;
-      nodes.push(`<button class="wn${sel?' sel':''}${wWon(w)?' won':''}" id="w${w}"><canvas data-a="${a}|${c}"></canvas><span>${nm!=='Mondo '+w||sel?`<span class="k">${nm!=='Mondo '+w?'Mondo '+w:''}${sel?(nm!=='Mondo '+w?' · ':'')+'scelto':''}</span>`:''}<b>${nm}</b><small>${wRec(w)}${sel?' · tocca per i dettagli':''}</small></span></button>`)}
+      const wl=mzLv(w);nodes.push(`<button class="wn${sel?' sel':''}${wWon(w)?' won':''}${wl?' mz':''}" id="w${w}"${wl?` style="--mz:${MZ_COL[wl]}"`:''}><canvas data-a="${a}|${c}"></canvas><span>${nm!=='Mondo '+w||sel?`<span class="k">${nm!=='Mondo '+w?'Mondo '+w:''}${sel?(nm!=='Mondo '+w?' · ':'')+'scelto':''}</span>`:''}<b>${nm}</b><small>${wRec(w)}${sel?' · tocca per i dettagli':''}</small></span>${wl?`<em class="mzt">M${wl}</em>`:''}</button>`)}
     else nodes.push(`<div class="wn lock"><span class="lk">${LOCK_SVG}</span><span><span class="k">Mondo ${w}</span><b>???</b><small>${w===minLock?WLOCK[w]:'bloccato'}</small></span></div>`)}
-  const s=ship(),go=()=>{OPENED=[];startRun()};
-  const dock=`<div class="dock"><div class="sr"><button class="shb" id="shp" aria-label="Cambia nave"><canvas data-a="${s.id}|${shipCol(s.id)}"></canvas><b style="color:${shipCol(s.id)}">${s.name} ▾</b></button><span class="bl">${bonusLine()}</span></div><button class="btn go" id="run">GIOCA · MONDO ${cw}</button></div>`;
+  const s=ship(),go=()=>{OPENED=[];startRun()},mo=mzOpen(cw),ml=mzLv(cw),mc=MZ_COL[ml];
+  const dock=`<div class="dock"><div class="sr"><button class="shb" id="shp" aria-label="Cambia nave"><canvas data-a="${s.id}|${shipCol(s.id)}"></canvas><b style="color:${shipCol(s.id)}">${s.name} ▾</b></button><span class="bl">${bonusLine()}</span></div><button class="btn go" id="run"${ml?` style="background:${mc}"`:''}>GIOCA · MONDO ${cw}${ml?' · MINACCIA '+ml:''}</button></div>`;
   const acts=[['run',go],['run2',go],['shp',()=>showMap(cw)],['shx',()=>showMap()],['shd',()=>showMap()],
     ...[...Array(NW).keys()].map(i=>i+1).filter(wOpen).map(w=>['w'+w,()=>{SAVE.world=w;save();showMap(w)}]),
+    ...[...Array(mo+1).keys()].flatMap(k=>['mzs'].map(p=>[p+k,()=>{SAVE.mzS=SAVE.mzS||{};SAVE.mzS[cw]=k;save();buzz(10);showMap(sw)}])),
     ...SHIPS.map(x=>['sc_'+x.id,()=>{if(SAVE.owned.includes(x.id)){SAVE.ship=x.id;save();buzz(10);showMap(sw)}else{hSel=x.id;showHangar()}}])];
-  openTabs('mappa','Mappa',`<div class="map">${nodes.join('<div class="lnk"></div>')}</div>`,acts,dock+(sw?worldSheet(sw):''));
-  if(fresh){const el=card.querySelector('.wn.sel');if(el)el.scrollIntoView({block:'center'})}}
+  openTabs('mappa',ml?`Mappa · <span style="color:${mc}">Minaccia ${ml}</span>`:'Mappa',`<div class="map${ml?' mz':''}" style="--mz:${mc}">${nodes.join('<div class="lnk"></div>')}</div>`,acts,dock+(sw?worldSheet(sw):''));
+  if(fresh){const el=card.querySelector('.wn.sel');if(el)el.scrollIntoView({block:'center'})}
+  // 23/12 Alessandro: cambiando Minaccia o nave la scheda del mondo resta ferma (niente animazione, stesso scorrimento)
+  if(still){const n=card.querySelector('.sht');if(n){n.classList.add('still');n.scrollTop=pst}}}
 function showCasse(){const L=LAST,pend=SAVE.pend;
   const NS=OPENED.length+pend,used=new Set(OPENED.filter(o=>o.slot!=null).map(o=>o.slot));for(const o of OPENED)if(o.slot==null){let k=0;while(used.has(k))k++;o.slot=k;used.add(k)}
   const freeS=[...Array(NS).keys()].filter(k=>!used.has(k)),crates=[...Array(NS).keys()].map(k=>{const o=OPENED.find(q=>q.slot===k);return o?crateBtn(o):`<button class="crate" id="c${k}"><canvas style="width:64px;image-rendering:pixelated" data-cassa></canvas><small>Tocca per aprire</small></button>`}).join('');
   const head=L?`${L.won?`<span class="ok">MONDO ${L.w} COMPLETATO</span>`:'<span class="tag" style="color:#ff8a9c">RUN FINITA</span>'}<h1>${L.won?BOSSN[L.w]:'Distrutto nel settore '+L.sec}</h1><p class="note" style="margin:0">${fmtT(L.t)} · nave ${ship().name}${!L.won&&L.cause?' · ultimo colpo: '+L.cause:''}</p>
-<div class="tiles"><div class="tile"><span>Crediti</span><b style="color:#ffd24a">+${fmtN(L.cr+L.bonus)}</b></div><div class="tile"><span>Alieni</span><b>${L.kills}</b></div><div class="tile"><span>Casse</span><b>${L.box}</b></div></div>${L.bonus?`<p class="note">Bonus vittoria: metà dei crediti raccolti (+${fmtN(L.bonus)}).</p>`:''}${L.unlock?`<p class="ok">${L.unlock}</p>`:''}<p class="note">Crediti e casse restano tuoi anche se muori.</p>`:'';
+<div class="tiles"><div class="tile"><span>Crediti</span><b style="color:#ffd24a">+${fmtN(L.cr+L.bonus)}</b></div><div class="tile"><span>Alieni</span><b>${L.kills}</b></div><div class="tile"><span>Casse</span><b>${L.box}</b></div></div>${L.bonus?`<p class="note">Bonus vittoria: metà dei crediti raccolti (+${fmtN(L.bonus)}).</p>`:''}${L.mz?`<p class="note" style="color:${MZ_COL[L.mz]}">Minaccia ${L.mz}${L.mzB?`: +${L.mzB} ${L.mzB>1?'casse':'cassa'} per la prima vittoria a questo livello (già nel conto).`:L.won?': casse extra già prese a questo livello.':''}</p>`:''}${L.unlock?`<p class="ok">${L.unlock}</p>`:''}<p class="note">Crediti e casse restano tuoi anche se muori.</p>`:'';
   const body=`${head}<div class="hd"${L?'':' style="margin-top:0"'}><h2>Casse${pend?' da aprire · '+pend:''}</h2>${pend>1?'<button id="all">Apri tutte</button>':''}</div>
 ${crates?`<div class="crates">${crates}</div>`:'<p class="note">Nessuna cassa da aprire. Cadono dagli alieni, dai boss e dal bivio Cassa.</p>'}
 <p class="note">Probabilità: 45% sblocca un potenziamento · 35% 1 frammento di nave · 20% 150-300 crediti. Se un premio non serve più, esce il successivo. Le casse si trovano solo giocando, non si comprano.</p>
