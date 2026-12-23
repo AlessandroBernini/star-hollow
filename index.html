@@ -161,6 +161,8 @@ button{font-family:Rajdhani,sans-serif;touch-action:manipulation;cursor:pointer}
 .br>div{flex:1}.br b{font-size:16px}.br .up{color:var(--base)}.br .nx{color:var(--pl)}.br small{display:block;font-size:13px;color:#c5d3e6;font-weight:600}
 .br button{min-width:86px;min-height:44px;border:2px solid var(--gold);background:#141e31;color:var(--gold);font-weight:700;font-size:15px}.br button:disabled{border-color:var(--line);color:var(--dim)}
 .row2{width:100%;display:flex;align-items:center;gap:10px;border:2px solid var(--line);background:var(--panel);color:var(--ink);padding:10px;text-align:left;min-height:52px;margin-top:12px}.row2 b{font-size:16px;flex:1}.row2 i{font-style:normal;color:var(--pl);font-size:20px;font-weight:700}
+.svt{display:block;width:100%;box-sizing:border-box;background:#060a13;color:var(--ink);border:2px solid var(--line);font:16px/1.25 ui-monospace,Menlo,monospace;padding:8px;resize:none;word-break:break-all;user-select:text;-webkit-user-select:text;touch-action:auto}
+.svs{background:#0a111e;border-left:3px solid var(--line);padding:6px 10px;font-size:15px!important}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&display=swap">
 </head>
@@ -1738,7 +1740,7 @@ function wRec(w){const b=(w===1?SAVE.best:SAVE['best'+w])|0;if(b>SECTORS||wWon(w
 const LOCK_SVG='<svg width="28" height="28" viewBox="0 0 14 14" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M5 1h4v1H5zM4 2h1v4H4zM9 2h1v4H9zM2 6h10v7H2z"/><path fill="#0a0f1a" d="M6 8h2v3H6z"/></svg>';
 const TICON={hangar:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 21h18M5 21V10l7-6 7 6v11M9 21v-6h6v6"/></svg>',mappa:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6l5-2 6 2 5-2v14l-5 2-6-2-5 2z"/><path d="M9 4v14M15 6v14"/></svg>',casse:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8h18v12H3zM3 8l3-4h12l3 4M10 12h4"/></svg>'};
 function tabBar(sel){const pend=SAVE.pend|0;return`<nav class="tb">${[['hangar','Hangar'],['mappa','Mappa'],['casse','Casse']].map(([k,n])=>`<button id="tb_${k}" class="${sel===k?'on':''}">${TICON[k]}<span>${n}</span>${k==='casse'&&pend?`<em>${pend}</em>`:''}</button>`).join('')}</nav>`}
-const tabActs=()=>[['tb_hangar',()=>{deckOpen=false;showHangar()}],['tb_mappa',()=>{hSel=null;deckOpen=false;showMap()}],['tb_casse',()=>{hSel=null;deckOpen=false;showCasse()}]];
+const tabActs=()=>[['tb_hangar',()=>{deckOpen=false;svOpen=false;showHangar()}],['tb_mappa',()=>{hSel=null;deckOpen=false;svOpen=false;showMap()}],['tb_casse',()=>{hSel=null;deckOpen=false;svOpen=false;showCasse()}]];
 function topBar(t){return`<div class="tt"><b>${t}</b><button class="mub" id="muB" aria-label="Musica sì/no">${MUS_IC()}</button><span class="c">${fmtN(SAVE.cr)} cr</span>${(SAVE.frag|0)||fragShip()?`<span class="f">${SAVE.frag|0} fr</span>`:''}</div>`}
 function paintArt(){card.querySelectorAll('canvas[data-a]').forEach(c=>{const[n,col]=c.dataset.a.split('|'),a=art(n,col,0);c.width=a.width;c.height=a.height;c.getContext('2d').drawImage(a,0,0)})}
 function openTabs(sel,title,body,acts,extra,key){open(`${topBar(title)}<div class="scr">${body}</div>${extra||''}${tabBar(sel)}`,[...tabActs(),...acts],'tabs',key||sel);paintArt()}
@@ -1783,6 +1785,7 @@ function startRun(){newRun();if(TEST_BOSS){const ids=UP.map(u=>u.id).sort(()=>Ma
 // hangar unico: navi (usa, compra, costruisci), bonus fissi con l'effetto in numeri, mazzo
 let hSel=null,deckOpen=false;
 function showHangar(){
+  if(svOpen){showSalva();return}
   if(deckOpen){const body=`<button class="row2" id="mzb" style="margin-top:0"><i>‹</i><b>Indietro all'hangar</b></button><span class="lb">Mazzo · ${SAVE.deck.length} su ${UP.length} sbloccati</span><p class="note" style="margin:0 0 6px">A fine settore ne escono 3 a caso tra quelli sbloccati, ne scegli 1. Quelli chiusi escono dalle casse.</p>${UP.map(u=>{const on=SAVE.deck.includes(u.id);return`<div class="deck${on?'':' off'}"><canvas data-u="${u.id}"${on?'':' data-off="1"'}></canvas><span><b>${u.n}</b> <span class="note">${u.r?'Raro':'Comune'}${u.w?' · solo Mondo '+u.w:''}${on?'':' · chiuso'}</span><small>${u.d[0]}</small></span></div>`}).join('')}`;
     openTabs('hangar','Hangar · mazzo',body,[['mzb',()=>{deckOpen=false;showHangar()}]],'','mazzo');drawIcons();return}
   hSel=hSel||SAVE.ship;const cur=SHIPS.find(s=>s.id===hSel),stc=shipStats(cur.id),stb=shipStats(SAVE.ship),own=SAVE.owned.includes(cur.id),sh=ship();
@@ -1807,11 +1810,42 @@ function showHangar(){
     :`<p class="note">${cur.name}: ${SBON[cur.id].map(d=>d.n).join(', ')}. ${cur.id==='falco'?'':'Quando la prendi parte con '+SBON[cur.id].filter(d=>d.st).map(d=>d.n).join(' e ')+' già al livello 2 (+6%).'}</p>`;
   const body=`<span class="lb" style="margin-top:0">Navi · tocca per vederla</span><div class="sg">${grid}</div>${det}
 <span class="lb" style="margin-top:16px">Bonus della ${cur.name} · sempre attivi</span><p class="note" style="margin:0">Ogni nave ha i suoi 4 bonus, 5 livelli ciascuno (100, 200, 300, 500, 700 cr). Valgono solo per questa nave.</p>${bon}
-<button class="row2" id="mz"><b>Mazzo · ${SAVE.deck.length} su ${UP.length} potenziamenti sbloccati</b><i>›</i></button>`;
+<button class="row2" id="mz"><b>Mazzo · ${SAVE.deck.length} su ${UP.length} potenziamenti sbloccati</b><i>›</i></button>
+<button class="row2" id="svb"><b>Salvataggio · esporta / importa</b><i>›</i></button>`;
   openTabs('hangar','Hangar',body,[['eq',()=>{SAVE.ship=cur.id;save();buzz(10);showHangar()}],['buy',()=>{if(SAVE.cr<cur.price||!reqOk(cur)||(cur.frag&&(SAVE.frag|0)<cur.frag))return;SAVE.cr-=cur.price;if(cur.frag)SAVE.frag-=cur.frag;SAVE.owned.push(cur.id);sbInit(cur.id,2);SAVE.ship=cur.id;save();buzz([20,40,20]);showHangar()}],
-    ...SHIPS.map(s=>['s_'+s.id,()=>{hSel=s.id;showHangar()}]),['mz',()=>{deckOpen=true;showHangar()}],
+    ...SHIPS.map(s=>['s_'+s.id,()=>{hSel=s.id;showHangar()}]),['mz',()=>{deckOpen=true;showHangar()}],['svb',()=>{svOpen=true;svImp=null;showHangar()}],
     ...SBON[cur.id].map(d=>['b_'+d.id,()=>{if(!SAVE.owned.includes(cur.id))return;const l=blv(cur.id,d.id),c=BON_COST[l];if(l>=5||SAVE.cr<c)return;SAVE.cr-=c;sbInit(cur.id,0);SAVE.sb[cur.id][d.id]=l+1;save();buzz(15);showHangar()}])])}
 
+
+// ---------- salvataggio: esporta / importa (22/12) ----------
+// Su iPhone Safari e l'icona nella Home hanno archivi separati; anche sito e APK. Il codice porta i progressi da uno all'altro.
+// Formato: SH1-<base64 del JSON di SAVE>-<controllo FNV-1a a 8 cifre>. Un codice incompleto o modificato viene rifiutato.
+let svOpen=false,svImp=null;
+const svHash=t=>{let h=0x811c9dc5;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0}return h.toString(16).padStart(8,'0')};
+function saveCode(){const j=JSON.stringify(SAVE);return'SH1-'+btoa(unescape(encodeURIComponent(j)))+'-'+svHash(j)}
+function readCode(txt){const m=String(txt||'').replace(/\s+/g,'').match(/^SH1-([A-Za-z0-9+/=]+)-([0-9a-f]{8})$/);if(!m)return null;
+  let j,o;try{j=decodeURIComponent(escape(atob(m[1])));o=JSON.parse(j)}catch(e){return null}
+  if(svHash(j)!==m[2]||!o||typeof o!=='object'||Array.isArray(o)||typeof o.cr!=='number'||!Array.isArray(o.owned)||!Array.isArray(o.deck)||!o.owned.every(i=>typeof i==='string'))return null;return o}
+function saveSum(o){const nv=SHIPS.filter(s=>(o.owned||[]).includes(s.id)).map(s=>s.name);let w=0;for(let k=1;k<=NW;k++)if(((k===1?o.wins:o['wins'+k])|0)>0)w++;
+  return`${fmtN(o.cr|0)} cr · ${o.frag|0} frammenti · ${(o.pend|0)} casse da aprire<br>Navi: ${nv.join(', ')||'Falco'}<br>Mondi vinti: ${w} su ${NW} · run giocate: ${o.runs|0}`}
+function showSalva(){const back=['svx',()=>{svOpen=false;svImp=null;showHangar()}],head=`<button class="row2" id="svx" style="margin-top:0"><i>‹</i><b>Indietro all'hangar</b></button>`;
+  if(TEST){openTabs('hangar','Hangar · salvataggio',head+'<p class="note">Nei link di test il salvataggio è spento: esporta e importa dalla versione normale.</p>',[back],'','salva');return}
+  if(svImp){const body=`${head}<span class="lb">Importa · conferma</span><p>Il codice è valido. Contiene:</p><p class="svs">${saveSum(svImp)}</p>
+<p style="color:#ff8a9c"><b>I progressi di questo dispositivo verranno sostituiti</b> e non si possono recuperare:</p><p class="svs">${saveSum(SAVE)}</p>
+<button class="btn" id="svok" style="background:#ff8a9c">Sostituisci i progressi</button><button class="btn" id="svno" style="background:var(--line);color:var(--ink)">Annulla</button>`;
+    openTabs('hangar','Hangar · salvataggio',body,[back,['svno',()=>{svImp=null;showHangar()}],['svok',()=>{const o=svImp,old=JSON.stringify(SAVE);for(const k of Object.keys(SAVE))delete SAVE[k];Object.assign(SAVE,o);save();
+      let ok=false;try{ok=localStorage.getItem(KEY)===JSON.stringify(SAVE)}catch(e){}
+      if(!ok){for(const k of Object.keys(SAVE))delete SAVE[k];Object.assign(SAVE,JSON.parse(old));save();svImp=null;showHangar();const e=$('sve');if(e)e.textContent='Importazione non riuscita: il browser non lascia salvare. I tuoi progressi sono rimasti com\'erano.';return}
+      buzz([20,40,20]);location.reload()}]],'','salva-ok');return}
+  const code=saveCode();
+  const body=`${head}<span class="lb">Esporta</span><p class="note" style="margin:0 0 6px">Copia questo codice e incollalo nell'altra versione del gioco (Safari, icona nella Home, app Android): Hangar › Salvataggio › Importa.</p>
+<textarea class="svt" id="svc" readonly rows="4">${code}</textarea><button class="btn" id="svcp">Copia codice</button><p class="note" id="svm" style="min-height:1.3em"></p>
+<span class="lb" style="margin-top:14px">Importa</span><p class="note" style="margin:0 0 6px">Incolla qui il codice copiato dall'altro dispositivo. Prima di sostituire i progressi ti chiedo conferma.</p>
+<textarea class="svt" id="svi" rows="4" placeholder="SH1-…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea><button class="btn" id="svin">Controlla codice</button><p class="note" id="sve" style="min-height:1.3em;color:#ff8a9c!important"></p>`;
+  const msg=t=>{const e=$('svm');if(e)e.textContent=t};
+  openTabs('hangar','Hangar · salvataggio',body,[back,['svcp',()=>{const ta=$('svc');const done=()=>{msg('Codice copiato. Ora aprilo nell\'altra versione e incollalo in Importa.');buzz(10)},fb=()=>{try{ta.focus();ta.select();ta.setSelectionRange(0,ta.value.length);if(document.execCommand('copy'))return done()}catch(e){}msg('Copia non riuscita: tieni premuto sul codice, Seleziona tutto, Copia.')};
+      if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(ta.value).then(done,fb);else fb()}],
+    ['svin',()=>{const t=$('svi').value,o=readCode(t),e=$('sve');if(!t.trim()){e.textContent='Incolla prima il codice.';return}if(!o){e.textContent='Codice non valido o incompleto: ricopialo tutto. I tuoi progressi non sono stati toccati.';return}svImp=o;showHangar()}]],'','salva')}
 // ganci per i test automatici
 window.__G={run:()=>startRun(),step:dt=>{if(!paused&&R&&!R.over)update(dt)},get paused(){return paused},get R(){return R},get Q(){return Q},get E(){return E},get eb(){return eb},P,SAVE:()=>SAVE};
 resize();

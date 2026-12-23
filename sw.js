@@ -1,5 +1,5 @@
 // Starhollow service worker: gioco offline. Cambia VERSION a ogni aggiornamento.
-const VERSION = 'starhollow-v9';
+const VERSION = 'starhollow-v10';
 const CORE = ['./', './index.html', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './apple-touch-icon.png', './icons/favicon-64.png'];
 
